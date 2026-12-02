@@ -1,3 +1,4 @@
-print(len("Python"))
-print(len([10, 20, 30]))
-print(len({"tên": "Lan", "điểm": 8}))
+from datetime import datetime
+
+hien_tai = datetime.now()
+print(hien_tai.strftime("%d/%m/%Y - %H:%M"))
