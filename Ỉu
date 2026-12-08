@@ -1,59 +1,127 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <title>Đăng kí môn thi tốt nghiệp</title>
-</head>
-<body>
+# --- Bài 6 ---
+class CountToN:
+    def __init__(self, n):
+        self.n = n
+        self.current = 1
 
-    <h2>Đăng kí môn thi tốt nghiệp</h2>
+    def __iter__(self):
+        return self
 
-    <form action="" method="post">
-        <p>
-            <label for="hoten">Họ và tên:</label>
-            <input type="text" id="hoten" name="hoten">
-        </p>
+    def __next__(self):
+        if self.current <= self.n:
+            val = self.current
+            self.current += 1
+            return val
+        else:
+            raise StopIteration
 
-        <p>
-            <label for="cccd">CCCD:</label>
-            <input type="text" id="cccd" name="cccd">
-        </p>
+it = iter(CountToN(5))
+print(next(it))
+print(next(it))
+for x in it:
+    print(x)
 
-        <p>
-            <label for="ngaysinh">Ngày sinh:</label>
-            <input type="date" id="ngaysinh" name="ngaysinh">
-        </p>
+for x in CountToN(0):
+    print(x)
 
-        <p>
-            <label>Giới tính:</label>
-            <input type="radio" id="nam" name="gioitinh" value="nam">
-            <label for="nam">Nam</label>
-            <input type="radio" id="nu" name="gioitinh" value="nu">
-            <label for="nu">Nữ</label>
-        </p>
 
-        <p>
-            <label>Môn thi:</label><br>
-            <input type="checkbox" id="toan" name="monthi" value="toan">
-            <label for="toan">Toán</label>
-            <input type="checkbox" id="van" name="monthi" value="van">
-            <label for="van">Văn</label>
-            <input type="checkbox" id="ngoaingu" name="monthi" value="ngoaingu">
-            <label for="ngoaingu">Ngoại ngữ</label>
-        </p>
+# --- Bài 7 ---
+def even_numbers(a, b):
+    for i in range(a, b + 1):
+        if i % 2 == 0:
+            yield i
 
-        <p>
-            <label for="tohop">Tổ hợp:</label>
-            <select id="tohop" name="tohop">
-                <option value="khtn">Khoa học tự nhiên</option>
-                <option value="khxh">Khoa học xã hội</option>
-            </select>
-        </p>
+gen = even_numbers(3, 10)
+print(next(gen))
+for x in gen:
+    print(x)
 
-        <p>
-            <input type="submit" value="Gửi thông tin">
-        </p>
-    </form>
+for x in even_numbers(3, 3):
+    print(x)
 
-</body>
-</html>
+
+# --- Bài 8 ---
+class Product:
+    pass
+
+class BookProduct(Product):
+    pass
+
+class EBookProduct(BookProduct):
+    pass
+
+class Customer:
+    pass
+
+print(issubclass(BookProduct, Product))
+print(issubclass(Product, BookProduct))
+print(issubclass(Customer, Product))
+print(issubclass(Product, Product))
+print(issubclass(EBookProduct, Product))
+print(issubclass(EBookProduct, object))
+print(issubclass(object, Product))
+
+print(Product.__bases__[0].__name__)
+print(EBookProduct.__bases__[0].__name__)
+
+
+# --- Bài 9 ---
+class NamedItem:
+    def get_name(self):
+        return self.name
+
+    def describe(self):
+        return f"Tên: {self.name}"
+
+class PricedItem:
+    def get_price(self):
+        return self.price
+
+    def describe(self):
+        return f"Giá: {self.price} đồng"
+
+class CatalogItem(NamedItem, PricedItem):
+    pass
+
+class PriceFirstItem(PricedItem, NamedItem):
+    pass
+
+item1 = CatalogItem()
+item1.name = "Bút"
+item1.price = 5000
+
+item2 = PriceFirstItem()
+item2.name = "Bút"
+item2.price = 5000
+
+print(item1.get_name())
+print(item1.get_price())
+print(item1.describe())
+print(item2.describe())
+print(issubclass(CatalogItem, NamedItem))
+print(issubclass(CatalogItem, PricedItem))
+
+
+# --- Bài 10 ---
+class Product:
+    def __init__(self, name, price):
+        self.name = name
+        self.price = price
+
+    def total_price(self, quantity):
+        return self.price * quantity
+
+class DeliveryProduct(Product):
+    def __init__(self, name, price, delivery_fee):
+        super().__init__(name, price)
+        self.delivery_fee = delivery_fee
+
+    def total_price(self, quantity):
+        return super().total_price(quantity) + self.delivery_fee
+
+sp1 = DeliveryProduct("Áo", 20000, 10000)
+print(sp1.total_price(1))
+print(sp1.total_price(3))
+
+sp2 = DeliveryProduct("Quần", 20000, 0)
+print(sp2.total_price(3))
