@@ -1,127 +1,105 @@
-# --- Bài 6 ---
-class CountToN:
-    def __init__(self, n):
-        self.n = n
-        self.current = 1
+# --- Bài 1 ---
+class Square:
+    def perimeter(self):
+        return self.side * 4
 
-    def __iter__(self):
-        return self
+    def area(self):
+        return self.side * self.side
 
-    def __next__(self):
-        if self.current <= self.n:
-            val = self.current
-            self.current += 1
-            return val
-        else:
-            raise StopIteration
+s1 = Square()
+s2 = Square()
+s1.side = 4
+s2.side = 7
 
-it = iter(CountToN(5))
-print(next(it))
-print(next(it))
-for x in it:
-    print(x)
+print(s1.side, s1.perimeter(), s1.area())
+print(s2.side, s2.perimeter(), s2.area())
 
-for x in CountToN(0):
-    print(x)
+s1.side = 5
+print(s1.side, s1.perimeter(), s1.area())
+print(s2.side, s2.perimeter(), s2.area())
 
 
-# --- Bài 7 ---
-def even_numbers(a, b):
-    for i in range(a, b + 1):
-        if i % 2 == 0:
-            yield i
+# --- Bài 2 ---
+class Rectangle:
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
 
-gen = even_numbers(3, 10)
-print(next(gen))
-for x in gen:
-    print(x)
+    def area(self):
+        return self.width * self.height
 
-for x in even_numbers(3, 3):
-    print(x)
+    def perimeter(self):
+        return (self.width + self.height) * 2
 
-
-# --- Bài 8 ---
-class Product:
+class SquareFromRectangle(Rectangle):
     pass
 
-class BookProduct(Product):
-    pass
+r1 = Rectangle(6, 4)
+r2 = Rectangle(3, 5)
+sq = SquareFromRectangle(5, 5)
 
-class EBookProduct(BookProduct):
-    pass
-
-class Customer:
-    pass
-
-print(issubclass(BookProduct, Product))
-print(issubclass(Product, BookProduct))
-print(issubclass(Customer, Product))
-print(issubclass(Product, Product))
-print(issubclass(EBookProduct, Product))
-print(issubclass(EBookProduct, object))
-print(issubclass(object, Product))
-
-print(Product.__bases__[0].__name__)
-print(EBookProduct.__bases__[0].__name__)
+print(r1.area(), r1.perimeter())
+print(r2.area(), r2.perimeter())
+print(sq.area(), sq.perimeter())
 
 
-# --- Bài 9 ---
-class NamedItem:
-    def get_name(self):
-        return self.name
+# --- Bài 3 ---
+class Student:
+    school = "Trường A"
 
-    def describe(self):
-        return f"Tên: {self.name}"
-
-class PricedItem:
-    def get_price(self):
-        return self.price
-
-    def describe(self):
-        return f"Giá: {self.price} đồng"
-
-class CatalogItem(NamedItem, PricedItem):
-    pass
-
-class PriceFirstItem(PricedItem, NamedItem):
-    pass
-
-item1 = CatalogItem()
-item1.name = "Bút"
-item1.price = 5000
-
-item2 = PriceFirstItem()
-item2.name = "Bút"
-item2.price = 5000
-
-print(item1.get_name())
-print(item1.get_price())
-print(item1.describe())
-print(item2.describe())
-print(issubclass(CatalogItem, NamedItem))
-print(issubclass(CatalogItem, PricedItem))
-
-
-# --- Bài 10 ---
-class Product:
-    def __init__(self, name, price):
+    def __init__(self, name):
         self.name = name
-        self.price = price
 
-    def total_price(self, quantity):
-        return self.price * quantity
+lan = Student("Lan")
+minh = Student("Minh")
 
-class DeliveryProduct(Product):
-    def __init__(self, name, price, delivery_fee):
-        super().__init__(name, price)
-        self.delivery_fee = delivery_fee
+print(lan.name, lan.school)
+print(minh.name, minh.school)
 
-    def total_price(self, quantity):
-        return super().total_price(quantity) + self.delivery_fee
+Student.school = "Trường B"
+print(lan.name, lan.school)
+print(minh.name, minh.school)
 
-sp1 = DeliveryProduct("Áo", 20000, 10000)
-print(sp1.total_price(1))
-print(sp1.total_price(3))
+lan.school = "Trường C"
+print(lan.school, minh.school, Student.school)
 
-sp2 = DeliveryProduct("Quần", 20000, 0)
-print(sp2.total_price(3))
+del lan.school
+print(lan.school)
+
+
+# --- Bài 4 ---
+class StudentScore:
+    def __init__(self):
+        self.__score = 0
+
+    def get_score(self):
+        return self.__score
+
+    def set_score(self, value):
+        if 0 <= value <= 10:
+            self.__score = value
+            return True
+        return False
+
+st = StudentScore()
+print(st.get_score())
+
+for val in [8, 12, -1, 10]:
+    print(st.set_score(val), st.get_score())
+
+
+# --- Bài 5 ---
+class Book:
+    def __init__(self, title, author):
+        self.title = title
+        self.author = author
+
+    def __str__(self):
+        return f"{self.title} - {self.author}"
+
+books = [Book("Python cơ bản", "Lan"), Book("Lập trình OOP", "Minh")]
+for b in books:
+    print(b)
+
+books[1].author = "An"
+print(books[1])
