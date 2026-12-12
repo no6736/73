@@ -1,0 +1,186 @@
+-- Decoded & Cleaned from 01_http.txt (Key System Removed)
+-- Maris Hub - Kaitun Get Cyborg A-Z
+
+local v0, CoreGui, HttpService, Players, ReplicatedStorage, CollectionService, TweenService, TeleportService, v8
+v0 = game:IsLoaded()
+if not v0 then
+    game.Loaded:Wait()
+end
+v0 = game:GetService("RunService")
+CoreGui = game:GetService("CoreGui")
+HttpService = game:GetService("HttpService")
+Players = game:GetService("Players")
+ReplicatedStorage = game:GetService("ReplicatedStorage")
+CollectionService = game:GetService("CollectionService")
+TweenService = game:GetService("TweenService")
+TeleportService = game:GetService("TeleportService")
+v8 = Players.LocalPlayer
+
+local v0_1, v1, v2, v3, v4, func_9, v6, v7, v8_1, v9, v10, v11, v12, v13, v14, v15, v16, func_24, v18, func_25, func_30, v21, v22, func_31, v24
+print("SUCCESS! Running Main Script...")
+repeat
+    task.wait(0.5)
+    if not game:IsLoaded() then
+        continue
+    end
+    if not game.Players.LocalPlayer then
+        continue
+    end
+    v0_1 = game.Players.LocalPlayer:FindFirstChildWhichIsA("PlayerGui")
+until v0_1
+if getgenv().WARCLOADER then
+    v3 = {}
+    v3.Title = "Execution Blocked"
+    v3.Text = "The script is already running. Please wait 10 seconds"
+    v3.Duration = 5
+    StarterGui:SetCore("SendNotification", v3)
+    return
+end
+v0_1 = getgenv()
+v0_1.WARCLOADER = true
+task.delay(10, function()
+    local v0
+    v0 = getgenv()
+    v0.WARCLOADER = nil
+end)
+v0_1 = cloneref
+if not v0_1 then
+    v0_1 = clonereference
+    if not v0_1 then
+        v0_1 = function(p0)
+            return p0
+        end
+    end
+end
+cloneref = v0_1
+v0_1 = isnetworkowner
+if not v0_1 then
+    v0_1 = isNetworkOwner
+    if not v0_1 then
+        v0_1 = function()
+            return true
+        end
+    end
+end
+isnetworkowner = v0_1
+workspace = cloneref(workspace)
+    or cloneref(Workspace)
+    or (getrenv and (getrenv().workspace or getrenv().Workspace))
+    or cloneref(game:GetService("Workspace"))
+PlaceId = game.PlaceId
+JobId = game.JobId
+v0_1 = getfenv
+if not v0_1 then
+    v0_1 = _G
+    if not v0_1 then
+        v0_1 = _ENV
+        if not v0_1 then
+            v0_1 = shared
+            if not v0_1 then
+                v0_1 = function()
+                    local v0
+                    v0 = {}
+                    return v0
+                end
+            end
+        end
+    end
+end
+getfenv = v0_1
+IsOnMobile = false
+v1 = {}
+v2 = {}
+v3 = function(p0, p1)
+    local v2, v3
+    v2, v3 = pcall(function()
+        return cloneref(game:GetService(p1))
+    end)
+    if v2 then
+        rawset(p0, p1, v3)
+        return v3
+    end
+    error("Invalid Roblox Service: " .. tostring(p1))
+end
+v2.__index = v3
+Services = setmetatable(v1, v2)
+COREGUI = Services.CoreGui
+v0 = Services.RunService
+VirtualUser = Services.VirtualUser
+TweenService = Services.TweenService
+HttpService = Services.HttpService
+Players = Services.Players
+ReplicatedStorage = Services.ReplicatedStorage
+Lighting = Services.Lighting
+CollectionService = Services.CollectionService
+UserInputService = Services.UserInputService
+VirtualInputManager = Services.VirtualInputManager
+ReplicatedFirst = Services.ReplicatedFirst
+StarterGui = Services.StarterGui
+GuiService = Services.GuiService
+TeleportService = Services.TeleportService
+v0_1 = ReplicatedStorage:WaitForChild("Remotes")
+if v0_1 then
+    v0_1 = ReplicatedStorage.Remotes:WaitForChild("CommF_")
+end
+COMMF_ = v0_1
+v8 = Players.LocalPlayer
+v2 = function(p0)
+    Character = p0
+    Humanoid = p0:WaitForChild("Humanoid")
+    HumanoidRootPart = p0:WaitForChild("HumanoidRootPart")
+end
+v8.CharacterAdded:Connect(v2)
+if v8.Character then
+    Character = v8.Character
+    v0_1 = Character:FindFirstChildWhichIsA("Humanoid")
+    if not v0_1 then
+        v0_1 = Character:WaitForChild("Humanoid")
+    end
+    Humanoid = v0_1
+    v0_1 = Character:FindFirstChild("HumanoidRootPart")
+    if not v0_1 then
+        v0_1 = Character:WaitForChild("HumanoidRootPart")
+    end
+    HumanoidRootPart = v0_1
+end
+v3 = {}
+v3.Title = "Maris Hub"
+v3.Text = "Loading… Please wait"
+v3.Duration = 5
+StarterGui:SetCore("SendNotification", v3)
+if not game:IsLoaded() or workspace.DistributedGameTime <= 10 then
+    v0_1 = COREGUI:FindFirstChild("WFGTL")
+    if not v0_1 then
+        v0_1 = Instance.new("Hint", COREGUI)
+    end
+    v0_1.Text = "Maris Hub - Kaitun Get Cyborg A-Z"
+    task.wait(10 - workspace.DistributedGameTime)
+    v0_1:Destroy()
+end
+if not COMMF_ then
+    repeat
+        task.wait(1)
+        v0_1 = COMMF_
+    until v0_1
+end
+if require(ReplicatedStorage.GuideModule) then
+    if ReplicatedStorage:FindFirstChild("GuideModule") then
+        v0_1 = false
+        if gmod ~= nil then
+            v0_1 = false
+            if gmod.Data ~= nil then
+                v0_1 = gmod.Data.NPCList ~= nil
+            end
+        end
+    end
+end
+v2 = function()
+    local func_0
+    func_0 = function()
+        local v0
+        v0 = gethui()
+        v0.IgnoreGuiInset = true
+    end
+    xpcall(func_0, function(p0)
+        local func_0
+      
