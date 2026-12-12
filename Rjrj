@@ -183,4 +183,1399 @@ v2 = function()
     end
     xpcall(func_0, function(p0)
         local func_0
-      
+        func_0 = function()
+            local v0
+            v0 = COREGUI:FindFirstChild("ScreenGUI")
+            if not v0 then
+                v0 = Instance.new("ScreenGui", COREGUI)
+            end
+            v0.Name = "ScreenGUI"
+            v0.IgnoreGuiInset = true
+            hookfunction(gethui, function()
+                return v0
+            end)
+            task.delay(5, function()
+                local v3
+                v3 = {}
+                v3.Title = "Incompatible Executor"
+                v3.Text = "This executor may cause errors while running the script\n[ERROR CODE: UIGE]"
+                v3.Duration = 20
+                StarterGui:SetCore("SendNotification", v3)
+            end)
+        end
+        xpcall(func_0, function()
+            warn("???")
+        end)
+    end)
+end
+task.spawn(v2)
+v2 = function()
+    local func_0
+    func_0 = function()
+        local v0, v1, func_0
+        v0 = (getgenv and getgenv().Settings and getgenv().Settings.Team) or "Pirates"
+        if v8.Team then
+            if v8.Team.Name == v0 then
+                return
+            end
+        end
+        if v8.PlayerGui:FindFirstChild("LoadingScreen") then
+            repeat
+                task.wait(1)
+                v1 = v8.PlayerGui:FindFirstChild("LoadingScreen")
+            until not v1
+        end
+        func_0 = function()
+            COMMF_:InvokeServer("SetTeam", v0)
+        end
+        xpcall(func_0, function()
+            firesignal(v8.PlayerGui["Main (minimal)"].ChooseTeam.Container[v0])
+        end)
+        task.wait(2)
+    end
+    xpcall(func_0, function(p0)
+        warn("????", p0)
+    end)
+end
+task.spawn(v2)
+repeat
+    task.wait(2)
+    if not Character then
+        continue
+    end
+    if not Character:FindFirstChild("HumanoidRootPart") then
+        continue
+    end
+    if not Character:FindFirstChildWhichIsA("Humanoid") then
+        continue
+    end
+    v3 = workspace.Characters
+    v1 = Character:IsDescendantOf(v3)
+until v1
+v2 = function()
+    v8.PlayerGui:FindFirstChild("Blank"):Destroy()
+end
+pcall(v2)
+v1 = v8:WaitForChild("PlayerGui")
+v4 = v1
+v2 = Instance.new("ScreenGui", v4)
+v2.Name = "TrongNguyenHub_Premium"
+v2.ResetOnSpawn = false
+v3 = Instance.new("Frame", v2)
+v4 = UDim2.new(0, 360, 0, 180)
+v3.Size = v4
+v4 = UDim2.new(0.5, -180, 0.5, -90)
+v3.Position = v4
+v4 = Color3.fromRGB(15, 15, 15)
+v3.BackgroundColor3 = v4
+v3.BackgroundTransparency = 0.2
+v3.BorderSizePixel = 0
+v3.Active = true
+v3.Draggable = true
+v6 = v3
+v4 = Instance.new("UICorner", v6)
+v4.CornerRadius = UDim.new(0, 15)
+v6 = v3
+v4 = Instance.new("UIStroke", v6)
+v4.Thickness = 4
+v4.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+func_9 = function(p0, p1, p2)
+    local v3_1, v4
+    v3_1 = Instance.new("TextLabel", v3)
+    v3_1.Size = UDim2.new(1, 0, 0, 40)
+    v3_1.Position = p1
+    v3_1.BackgroundTransparency = 1
+    v3_1.Text = p0
+    v3_1.Font = Enum.Font.GothamBold
+    v3_1.TextSize = p2
+    v3_1.TextColor3 = Color3.fromRGB(255, 255, 255)
+    v4 = Instance.new("UIStroke", v3_1)
+    v4.Color = Color3.fromRGB(0, 0, 0)
+    v4.Thickness = 2
+    return v3_1
+end
+v9 = func_9
+v11 = UDim2.new(0, 0, 0, 20)
+v6 = v9("MARIS HUB", v11, 28)
+v9 = func_9
+v11 = UDim2.new(0, 0, 0, 70)
+v7 = v9("Kaitun Get Cyborg A-Z", v11, 28)
+v8_1 = func_9
+v10 = UDim2.new(0, 0, 0, 120)
+v8_1 = v8_1("https://discord.gg/vNWPpQUVuV", v10, 16)
+v9 = v0.RenderStepped
+v11 = function()
+    local v0, v1
+    v0 = tick()
+    v4.Color = Color3.fromHSV(((v0 % 3) / 3), 1, 1)
+    v6.TextColor3 = Color3.fromHSV(((v0 * 0.5) % 1), 0.7, 1)
+    v1 = ((math.sin((v0 * 3)) + 1) / 2)
+    v7.TextColor3 = Color3.new(v1, 1, v1)
+    v8_1.TextColor3 = Color3.fromRGB((100 + (((math.sin((v0 * 1.5)) + 1) / 2) * 155)), 200, 255)
+end
+v9:Connect(v11)
+v9 = function(p0)
+    v7.Text = p0
+end
+v11 = v8.Name
+v10 = v11 .. ".txt"
+v12 = v10
+v11 = isfile(v12)
+if not v11 then
+    v12 = v10
+    writefile(v12, "NaN")
+end
+v11 = function()
+    local v0
+    if game.PlaceId == 2753915549 then
+        return 1
+    end
+    if game.PlaceId == 4442272183 then
+        return 2
+    end
+    if game.PlaceId == 7449423635 then
+        return 3
+    end
+    v0 = workspace:GetAttribute("MAP")
+    if v0 then
+        if v0:match("1") then
+            return 1
+        end
+    end
+    if v0 then
+        if v0:match("2") then
+            return 2
+        end
+    end
+    if v0 then
+        if v0:match("3") then
+            return 3
+        end
+    end
+    return 2
+end
+v12 = nil
+v13 = nil
+v15 = ReplicatedStorage.Modules.Net
+v14 = v15.seed
+v14 = v14:InvokeServer()
+task.spawn(function()
+    local v1, v3, v4, v6, v7, v10
+    v1 = {}
+    v3 = ReplicatedStorage.Util
+    v4 = ReplicatedStorage.Common
+    v1[1] = v3
+    v1[2] = v4
+    v1[3] = ReplicatedStorage.Remotes
+    v1[4] = ReplicatedStorage.Assets
+    v1[5] = ReplicatedStorage.FX
+    for v3, v4 in next, v1 do
+        v6, v7 = v4:GetChildren()
+        for k, v in next, v6, v7 do
+            if not v:IsA("RemoteEvent") then
+                continue
+            end
+            if not v:GetAttribute("Id") then
+                continue
+            end
+            v10 = v:GetAttribute("Id")
+            v12 = v
+            v13 = v10
+        end
+        v7 = function(p0)
+            local v1
+            if p0:IsA("RemoteEvent") then
+                if p0:GetAttribute("Id") then
+                    v1 = p0:GetAttribute("Id")
+                    v12 = p0
+                    v13 = v1
+                end
+            end
+        end
+        v4.ChildAdded:Connect(v7)
+    end
+end)
+v15 = function(p0)
+    return v8:GetAttribute("CurrentLocation") == p0
+end
+CheckLocation = v15
+v15 = function(p0)
+    return (workspace.Map:FindFirstChild(p0) or false)
+end
+CheckMap = v15
+v15 = function(p0)
+    local v2, v4, v7, v8_1, v13
+    v2 = {}
+    v4 = v8.Backpack
+    v2[1] = v4
+    v2[2] = Character
+    for v4, v in next, v2 do
+        v7, v8_1 = v:GetChildren()
+        for k, v10 in next, v7, v8_1 do
+            if not v10:IsA("Tool") then
+                continue
+            end
+            if v10.Name ~= p0 then
+                v13 = p0
+                if not v10.Name:find(v13) then
+                    continue
+                end
+            end
+            return true
+        end
+    end
+    return false
+end
+CheckTool = v15
+v15 = function(p0)
+    local v1, v2, v3, v6
+    v1, v2, v3 = pairs(COMMF_:InvokeServer("getInventory"))
+    for k, v in v1, v2, v3 do
+        if v.Type ~= "Material" then
+            continue
+        end
+        if v.Name ~= p0 then
+            continue
+        end
+        v6 = v.Count
+        return v6
+    end
+    return 0
+end
+CheckMaterial = v15
+v15 = function(...)
+    local v0, v1, v2, args
+    v0, v1, v2 = pairs(COMMF_:InvokeServer("getInventory"))
+    for k, v in v0, v1, v2 do
+        args = { ... }
+        for v8, v9 in next, args do
+            if v.Name ~= v9 then
+                continue
+            end
+            return true
+        end
+    end
+    return false
+end
+CheckInventory = v15
+v15 = function(p0)
+    local v2, v3
+    pcall(function()
+        setscriptable(v8, "SimulationRadius", true)
+    end)
+    pcall(function()
+        sethiddenproperty(v8, "SimulationRadius", math.huge)
+    end)
+    v2, v3 = workspace.Enemies:GetChildren()
+    for k, v in next, v2, v3 do
+        pcall(function()
+            local v0, v1, v2
+            v0 = (v:FindFirstChild("HumanoidRootPart") or false)
+            if v0 then
+                if HumanoidRootPart then
+                    if (v0.Position - HumanoidRootPart.Position).Magnitude <= 1250 then
+                        if (p0 and v.Name == p0) or (not p0) then
+                            v2 = v:FindFirstChildOfClass("Humanoid")
+                            if v2 then
+                                v2:ChangeState(Enum.HumanoidStateType.Dead)
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+    end
+end
+KillAura = v15
+v15 = function()
+    local v0, v1, v4
+    v0 = v11()
+    v1 = ""
+    if v0 ~= 2 then
+        if game.Lighting:FindFirstChild("Sky") and game.Lighting.Sky.MoonTextureId then
+            v1 = game.Lighting.Sky.MoonTextureId
+        elseif game.Lighting:FindFirstChild("Space_Skybox") and game.Lighting.Space_Skybox.MoonTextureId then
+            v1 = game.Lighting.Space_Skybox.MoonTextureId
+        end
+    elseif game.Lighting:FindFirstChild("FantasySky") and game.Lighting.FantasySky.MoonTextureId then
+        v1 = game.Lighting.FantasySky.MoonTextureId
+    end
+    v1 = (v1 or ""):gsub("rbxassetid://", "http://www.roblox.com/asset/?id=")
+    v4 = {}
+    v4["http://www.roblox.com/asset/?id=15493317929"] = "Blue Moon"
+    v4["http://www.roblox.com/asset/?id=9709149431"] = "8/8"
+    v4["http://www.roblox.com/asset/?id=9709149052"] = "7/8"
+    v4["http://www.roblox.com/asset/?id=9709143733"] = "6/8"
+    v4["http://www.roblox.com/asset/?id=9709150401"] = "5/8"
+    v4["http://www.roblox.com/asset/?id=9709135895"] = "4/8"
+    v4["http://www.roblox.com/asset/?id=9709150086"] = "2/8"
+    v4["http://www.roblox.com/asset/?id=9709139597"] = "1/8"
+    v4["http://www.roblox.com/asset/?id=9709149680"] = "0/8"
+    return (v4[v1] or "nil")
+end
+CheckMoon = v15
+v15 = function(...)
+    local args, v1, v2, v5, v6, v7, v8, v9, v10, v11, v12, v13, v16, v17
+    args = { ... }
+    v1 = {}
+    v1[1] = workspace.Enemies
+    v1[2] = ReplicatedStorage
+    v2 = #args
+    for i = 1, v2 do
+        v5 = args[i]
+        v6 = workspace.Enemies:FindFirstChild(v5)
+        if not v6 then
+            v6 = ReplicatedStorage:FindFirstChild(v5)
+        end
+        if not v6 then
+            continue
+        end
+        if not v6:IsA("Model") then
+            continue
+        end
+        if v6.Name == "Blank Buddy" then
+            continue
+        end
+        v7 = v6:FindFirstChildWhichIsA("Humanoid")
+        v8 = v6:FindFirstChild("HumanoidRootPart")
+        if not v7 then
+            continue
+        end
+        if not v8 then
+            continue
+        end
+        v9 = v7.Health
+        if 0 >= v9 then
+            continue
+        end
+        return v6
+    end
+    v2 = #v1
+    for i = 1, v2 do
+        v5 = v1[i]
+        v6 = v5:GetChildren()
+        v7 = #v6
+        for v9 = 1, v7 do
+            v10 = v6[v9]
+            v11 = v10:FindFirstChildWhichIsA("Humanoid")
+            v12 = v10:FindFirstChild("HumanoidRootPart")
+            if not v10:IsA("Model") then
+                continue
+            end
+            if not v11 then
+                continue
+            end
+            if not v12 then
+                continue
+            end
+            if 0 >= v11.Health then
+                continue
+            end
+            if v10.Name == "Blank Buddy" then
+                continue
+            end
+            v13 = #args
+            for v15 = 1, v13 do
+                v16 = args[v15]
+                if v10.Name ~= v16 then
+                    v17 = v10.Name:lower()
+                    v17 = v17:find(v16:lower())
+                    if not v17 then
+                        continue
+                    end
+                end
+                return v10
+            end
+        end
+    end
+    return false
+end
+CheckMonster = v15
+v15 = function(p0)
+    local v1, v3, v4, v9
+    if not Character then
+        return
+    end
+    v1 = Character:FindFirstChildWhichIsA("Tool")
+    if v1 then
+        if v1.ToolTip then
+            if v1.ToolTip == p0 then
+                return
+            end
+        end
+    end
+    v3, v4 = v8.Backpack:GetChildren()
+    for k, v in next, v3, v4 do
+        if not v:IsA("Tool") then
+            continue
+        end
+        if v.ToolTip ~= p0 then
+            continue
+        end
+        v9 = v
+        Humanoid:EquipTool(v9)
+        return
+    end
+end
+EquipWeapon = v15
+v15 = tick()
+FastAttack = function(p0)
+    local v1, v2, v3, v4, k, v7, v8, v9, v10, v11, v12_1, v13_1, v14_1
+    if not (HumanoidRootPart and Character:FindFirstChildWhichIsA("Humanoid") and Character.Humanoid.Health > 0 and Character:FindFirstChildWhichIsA("Tool")) then
+        return
+    end
+    v2 = tick()
+    if (v2 - v15) <= 0.01 then
+        return
+    end
+    v1 = {}
+    v3, v4 = workspace.Enemies:GetChildren()
+    for k, v in next, v3, v4 do
+        v7 = v:FindFirstChildWhichIsA("Humanoid")
+        v8 = v:FindFirstChild("HumanoidRootPart")
+        if v == Character then
+            continue
+        end
+        if p0 and v.Name ~= p0 then
+            continue
+        end
+        if not v7 then
+            continue
+        end
+        if not v8 then
+            continue
+        end
+        if 0 >= v7.Health then
+            continue
+        end
+        v11 = v8.Position
+        v12_1 = HumanoidRootPart.Position
+        if (v11 - v12_1).Magnitude > 65 then
+            continue
+        end
+        v10 = #v1
+        v9 = (v10 + 1)
+        v1[v9] = v
+    end
+    v2 = ReplicatedStorage.Modules.Net
+    v3 = {}
+    v4 = {}
+    v3[2] = v4
+    v4 = nil
+    k = #v1
+    for v7 = 1, k do
+        v8 = v1[v7]
+        v9 = v8:FindFirstChild("Head")
+        if not v9 then
+            v9 = v8:FindFirstChild("HumanoidRootPart")
+        end
+        if not v3[1] then
+            v3[1] = v9
+        end
+        v10 = v3[2]
+        v11 = (#v3[2] + 1)
+        v12_1 = {}
+        v13_1 = v8
+        v14_1 = v9
+        v12_1[1] = v13_1
+        v12_1[2] = v14_1
+        v10[v11] = v12_1
+        v4 = v8
+    end
+    v2:FindFirstChild("RE/RegisterAttack"):FireServer()
+    k = v2:FindFirstChild("RE/RegisterHit")
+    v8 = v3
+    k:FireServer(unpack(v8))
+    k = cloneref(v12)
+    v10 = function(p0)
+        local v2, v3
+        v3 = string.byte(p0)
+        v2 = bit32.bxor(v3, (math.floor(((workspace:GetServerTimeNow() / 10) % 10)) + 1))
+        return string.char(v2)
+    end
+    v7 = string.gsub("RE/RegisterHit", ".", v10)
+    v8 = bit32.bxor((v13 + 909090), (v14 * 2))
+    v10 = v3
+    k:FireServer(v7, v8, unpack(v10))
+    v15 = tick()
+end
+v16 = tick()
+func_24 = function(p0)
+    local v1
+    v1 = p0
+    for v4 in v1 do
+        return true
+    end
+end
+IfTableHaveIndex = func_24
+func_24 = nil
+v18 = nil
+func_25 = function()
+    local v1, ReplicatedStorage, v4, v5
+    if func_24 then
+        v1 = os.time()
+        if (v1 - func_24) < 60 then
+            return v18
+        end
+    end
+    for i = 1, 100 do
+        ReplicatedStorage = game:GetService("ReplicatedStorage")
+        ReplicatedStorage = ReplicatedStorage:WaitForChild("__ServerBrowser")
+        ReplicatedStorage = ReplicatedStorage:InvokeServer(i)
+        v5 = ReplicatedStorage
+        if not IfTableHaveIndex(v5) then
+            continue
+        end
+        v4 = os.time()
+        func_24 = v4
+        v18 = ReplicatedStorage
+        return ReplicatedStorage
+    end
+end
+GetServers = func_25
+func_25 = function(p0, p1, p2)
+    local v3, v4, v5, v6, v, v10, v11, v12, v13
+    v3 = GetServers()
+    v4 = {}
+    v5 = v3
+    for k, v in v5 do
+        v12 = {}
+        v12.JobId = k
+        v12.Players = v.Count
+        v12.LastUpdate = v.__LastUpdate
+        v13 = v.Region
+        v12.Region = v13
+        v11 = v4
+        table.insert(v11, v12)
+    end
+    v5 = nil
+    v6 = #v4
+    for k = 1, v6 do
+        repeat
+            if not task.wait() then
+                break
+            end
+            v = math.random(1, #v4)
+            v5 = v4[v]
+            if not v5 then
+                continue
+            end
+            if p1 then
+                if v5.Players >= 5 then
+                    continue
+                end
+            end
+            if not p2 then
+                break
+            end
+            v10 = v5.Regoin
+        until v10 == p2
+        v = ReplicatedStorage:WaitForChild("__ServerBrowser")
+        v12 = v5.JobId
+        v:InvokeServer("teleport", v12)
+    end
+end
+HopServer = func_25
+func_25 = function(p0)
+    return v8:GetAttribute("CurrentLocation") == p0
+end
+CheckLocation = func_25
+func_25 = function(p0, p1)
+    local v2, v3, v4, v5, v7, v8_1, v9, v10, v11, func_1, func_2, v14, v15
+    if p0 == false then
+        return
+    end
+    v2 = v8.Character
+    if not v2 then
+        pcall(function()
+            v2 = v8.CharacterAdded:Wait()
+        end)
+    end
+    if not v2 then
+        return
+    end
+    v3 = v2:WaitForChild("HumanoidRootPart", 10)
+    v4 = v2:FindFirstChildOfClass("Humanoid")
+    if not (v3 and v4) then
+        return
+    end
+    v4.Sit = false
+    v8_1 = v3.Position
+    v5 = (p0.Position - v8_1).Magnitude
+    if v5 < 50 then
+        v3.CFrame = p0
+        return
+    end
+    v7 = (v5 / (p1 or 300))
+    v8_1 = Instance.new("Part")
+    v8_1.Name = "TweenGhostFix"
+    v8_1.Transparency = 1
+    v8_1.Anchored = true
+    v8_1.CanCollide = false
+    v8_1.CFrame = v3.CFrame
+    v8_1.Size = Vector3.new(2, 2, 2)
+    v8_1.Parent = workspace
+    func_1 = function()
+        local v0, v1, v2_1
+        if v2 then
+            v0, v1, v2_1 = ipairs(v2:GetDescendants())
+            for k, v in v0, v1, v2_1 do
+                if not v:IsA("BasePart") then
+                    continue
+                end
+                v.CanCollide = false
+            end
+        end
+    end
+    v9 = v0.Stepped:Connect(func_1)
+    func_2 = function()
+        local v0
+        if v3 then
+            if v8_1 then
+                v3.CFrame = v8_1.CFrame
+                v3.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                v3.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+                v0 = v3
+            end
+        end
+    end
+    v10 = v0.Heartbeat:Connect(func_2)
+    func_2 = v8_1
+    v14 = TweenInfo.new(v7, Enum.EasingStyle.Linear)
+    v15 = {}
+    v15.CFrame = p0
+    v11 = TweenService:Create(func_2, v14, v15)
+    v11:Play()
+    v11.Completed:Wait()
+    if v10 then
+        v10:Disconnect()
+    end
+    if v9 then
+        v9:Disconnect()
+    end
+    if v8_1 then
+        v8_1:Destroy()
+    end
+    v3.CFrame = p0
+end
+Tween = func_25
+func_25 = function(p0, p1)
+    local func_2
+    p1 = (p1 or 3)
+    if p1 < 2 then
+        return
+    end
+    pcall(function()
+        setscriptable(v8, "SimulationRadius", true)
+    end)
+    pcall(function()
+        sethiddenproperty(v8, "SimulationRadius", math.huge)
+    end)
+    func_2 = function()
+        local v0, v1, v2, v3, v4, k, v, v7, v8, v9, v10
+        v0 = {}
+        v3, v4 = workspace.Enemies:GetChildren()
+        v1 = nil
+        for k, v in next, v3, v4 do
+            v7 = v:FindFirstChildWhichIsA("Humanoid")
+            v8 = v:FindFirstChild("HumanoidRootPart")
+            if not v7 then
+                continue
+            end
+            if not v8 then
+                continue
+            end
+            if 0 >= v7.Health then
+                continue
+            end
+            if p0 then
+                if v.Name ~= p0 then
+                    continue
+                end
+            end
+            if (HumanoidRootPart.Position - v8.Position).Magnitude > ((p1 or 3) * 250) then
+                continue
+            end
+            v9 = table.find(v0, function(p0)
+                local v1, v2
+                v1 = p0:FindFirstChild("HumanoidRootPart")
+                v2 = v1
+                if v2 then
+                    v2 = (v8.Position - v1.Position).Magnitude <= 5
+                end
+                return v2
+            end)
+            if not v9 then
+                v9 = (#v0 + 1)
+                v10 = v1
+                if not v10 then
+                    v10 = v8.CFrame
+                end
+                v1 = v10
+                v0[v9] = v
+            end
+            v9 = #v0
+            v10 = (p1 or 3)
+            if v10 <= v9 then
+                break
+            end
+        end
+        if not v1 then
+            return
+        end
+        v2 = #v0
+        for v4 = 1, v2 do
+            k = v0[v4]:FindFirstChild("HumanoidRootPart")
+            v = v0[v4]:FindFirstChildWhichIsA("Humanoid")
+            if not k then
+                continue
+            end
+            if isnetworkowner then
+                v8 = k
+                if not isnetworkowner(v8) then
+                    continue
+                end
+            end
+            k.AssemblyLinearVelocity = Vector3.zero
+            k.AssemblyAngularVelocity = Vector3.zero
+            v9 = ((v4 - 1) * 2)
+            v8 = CFrame.new(v9, 0, 0)
+            v7 = (v1 * v8)
+            k.CFrame = v7
+        end
+    end
+    xpcall(func_2, function(p0)
+        warn("Modules Error [BM]: " .. p0)
+    end)
+end
+BringMonster = func_25
+func_25 = tick()
+func_30 = function(p0)
+    local func_0
+    func_0 = function()
+        local v1, v2, v5, v6, v7, v8, v9, v10, v12, v13, v14, v15
+        if workspace.Enemies:FindFirstChild(p0) then
+            v1, v2 = workspace.Enemies:GetChildren()
+            for k, v in next, v1, v2 do
+                v5 = v:FindFirstChildWhichIsA("Humanoid")
+                v6 = v:FindFirstChild("HumanoidRootPart")
+                if not v5 then
+                    continue
+                end
+                if 0 >= v5.Health then
+                    continue
+                end
+                if not v6 then
+                    continue
+                end
+                if v.Name ~= p0 then
+                    continue
+                end
+                v7 = (HumanoidRootPart.Position.X - v6.Position.X)
+                v8 = (HumanoidRootPart.Position.Y - v6.Position.Y)
+                v9 = (HumanoidRootPart.Position.Z - v6.Position.Z)
+                v10 = (((v7 * v7) + (v8 * v8)) + (v9 * v9))
+                if v10 <= 4900 then
+                    BringMonster(p0, 3)
+                    FastAttack(p0)
+                    v12 = tick()
+                    if 10 <= (v12 - func_25) then
+                        func_25 = tick()
+                        ReplicatedStorage.Remotes.CommE:FireServer("Ken", true)
+                    end
+                    v14 = v6.Position
+                    v15 = Vector3.new(0, 15, 0)
+                    v13 = (v14 + v15)
+                    Tween(CFrame.new(v13))
+                    EquipWeapon("Melee")
+                    return
+                end
+                v12 = v6.CFrame
+                Tween(v12)
+                return
+            end
+        end
+        v1, v2 = ReplicatedStorage:GetChildren()
+        for k, v in next, v1, v2 do
+            v5 = v:FindFirstChild("HumanoidRootPart")
+            if not v:IsA("Model") then
+                continue
+            end
+            if not v5 then
+                continue
+            end
+            if v.Name ~= p0 then
+                continue
+            end
+            v7 = v5.CFrame
+            Tween(v7)
+            return
+        end
+    end
+    xpcall(func_0, function(p0)
+        warn("Modules ERROR:", p0)
+    end)
+end
+KillMonster = func_30
+v21 = {}
+v22 = {}
+func_31 = function(p0, p1)
+    local v2, v3, v4, v5, v6, v7, v9, v10, v11, v12, v13, v17, v18
+    v2 = HumanoidRootPart.Position
+    v10 = require(ReplicatedStorage.GuideModule)
+    v9 = v10.Data
+    v7 = v9.NPCList
+    v3 = nil
+    v4 = nil
+    v5 = nil
+    for v9, v10 in next, v7 do
+        if v10.InternalQuestName ~= p1 then
+            continue
+        end
+        v11 = v10.Position
+        if typeof(v11) == "Vector3" then
+            v12 = (v11 - v2).Magnitude
+            if v3 then
+                if v12 >= v3 then
+                    continue
+                end
+            end
+            v3 = v12
+            v4 = v11
+            v5 = v10.NPCName
+        else
+            if typeof(v11) ~= "table" then
+                continue
+            end
+            v13 = v11
+            for k, v in next, v13 do
+                if typeof(v) ~= "Vector3" then
+                    continue
+                end
+                v18 = (v - v2)
+                v17 = v18.Magnitude
+                if v3 then
+                    if v17 >= v3 then
+                        continue
+                    end
+                end
+                v3 = v17
+                v4 = v
+                v5 = v10.NPCName
+            end
+        end
+    end
+    if v4 then
+        return {
+            Position = v4,
+            Meters = v3,
+            RawNPCName = v5,
+        }
+    end
+    return nil
+end
+v22.__index = func_31
+func_30 = setmetatable(v21, v22)
+TableQuests = func_30
+func_30 = nil
+func_31 = require(ReplicatedStorage.Notification)
+v22 = func_31.new
+func_30 = hookfunction(v22, newcclosure(function(...)
+    local v0, v1
+    v0 = ({ ... })[1]
+    if v11() == 2 then
+        if v0:lower():find("core brain")
+            or v0:lower():find("supply a <core brain>")
+            or CheckTool("Core Brain")
+            or CheckTool("Microchip") then
+            CyborgBlockPartUnlocked = "unlock"
+            writefile(v10, "unlock")
+        elseif v0:find("Microchip not found") then
+            CyborgBlockPartUnlocked = "chest"
+            writefile(v10, "chest")
+        end
+    end
+    return func_30(...)
+end))
+func_31 = false
+v22 = false
+v21 = 0
+task.spawn(function()
+    local func_0
+    if v11() == 2 then
+        if not func_31 then
+            v9("Kaitun Get Cyborg A-Z")
+            task.wait(2.5)
+            func_31 = true
+        end
+    end
+    while true do
+        if not task.wait(0.5) then
+            break
+        end
+        func_0 = function()
+            local v0, v1, v2, v3, v4, v6, v7, k, v, v10_1
+            v0 = v11()
+            if v0 == 1 or v0 == 3 then
+                v9("Kaitun Get Cyborg A-Z")
+                task.wait(1.5)
+                v9("Travel to sea 2")
+                task.wait(1)
+                COMMF_:InvokeServer("TravelDressrosa")
+                return
+            end
+            if v0 == 2 then
+                if v8.Data.Race.Value == "Cyborg" then
+                    if v8.Data.Race:FindFirstChild("Evolved") then
+                        v1 = COMMF_:InvokeServer("Wenlocktoad")
+                        if v1 == "You have already..." or (v1 and type(v1) == "string" and v1:find("Complete")) then
+                            v9("DONE V3")
+                            return
+                        end
+                    end
+                end
+                if v8.Data.Race.Value ~= "Cyborg" then
+                    if 2500 <= v8.Data.Fragments.Value then
+                        COMMF_:InvokeServer("CyborgTrainer", "Buy")
+                    end
+                    pcall(function()
+                        fireclickdetector(workspace.Map.CircleIsland.RaidSummon.Button.Main.ClickDetector)
+                    end)
+                end
+                CyborgBlockPartUnlocked = (readfile(v10) or "NaN")
+                if v8.Data.Race.Value == "Cyborg" then
+                    if v8.Data.Race:FindFirstChild("Evolved") then
+                        v1 = COMMF_:InvokeServer("Wenlocktoad")
+                        if v1 == "You have already..." then
+                            return
+                        end
+                        if type(v1) == "string" then
+                            if v1:find("Complete") then
+                                return
+                            end
+                        end
+                        v9("DONE CYBORG RACE")
+                        v2 = COMMF_:InvokeServer("Wenlocktoad", "2")
+                        if typeof(v2) ~= "string" then
+                            return
+                        end
+                        v3 = v2:lower()
+                        if not v3:find("fruit") then
+                            if not v2:find("haven't completed") then
+                                if not v2:find("Talk to me again") then
+                                    return
+                                end
+                            end
+                        end
+                        v3 = nil
+                        v6, v7 = COMMF_:InvokeServer("getInventory")
+                        v4 = math.huge
+                        for k, v in next, v6, v7 do
+                            if v.Type ~= "Blox Fruit" then
+                                continue
+                            end
+                            v10_1 = v.Value
+                            if v10_1 >= v4 then
+                                continue
+                            end
+                            v4 = v.Value
+                            v3 = v.Name
+                        end
+                        if not v3 then
+                            return
+                        end
+                        v9("Submitting Fruit for V3")
+                        COMMF_:InvokeServer("LoadFruit", v3)
+                        task.wait(1)
+                        COMMF_:InvokeServer("Wenlocktoad", "3")
+                        task.wait(1)
+                        v6 = function()
+                            local v0, v1, v2, v5, v8_1
+                            v0, v1, v2 = pairs(v8.Backpack:GetChildren())
+                            for k, v in v0, v1, v2 do
+                                v5 = v:IsA("Tool")
+                                if not v5 then
+                                    continue
+                                end
+                                if v.ToolTip ~= "Blox Fruit" then
+                                    v5 = v.Name:lower()
+                                    v5 = v5:find("fruit")
+                                    if not v5 then
+                                        continue
+                                    end
+                                end
+                                v8_1 = v.Name
+                                COMMF_:InvokeServer("StoreFruit", v8_1)
+                                task.wait(0.5)
+                            end
+                            if Character then
+                                v0, v1, v2 = pairs(Character:GetChildren())
+                                for k, v in v0, v1, v2 do
+                                    if not v:IsA("Tool") then
+                                        continue
+                                    end
+                                    if v.ToolTip ~= "Blox Fruit" then
+                                        v5 = v.Name:lower()
+                                        if not v5:find("fruit") then
+                                            continue
+                                        end
+                                    end
+                                    v8_1 = v.Name
+                                    COMMF_:InvokeServer("StoreFruit", v8_1)
+                                    task.wait(0.5)
+                                end
+                            end
+                        end
+                        pcall(v6)
+                        return
+                    end
+                    v9("UP V1->V2")
+                    if COMMF_:InvokeServer("Alchemist", "2") ~= "Come back when you find them." then
+                        return
+                    end
+                    if not CheckTool("Flower 1") then
+                        if workspace.Flower1.Transparency == 0 then
+                            Tween(workspace.Flower1.CFrame)
+                            while true do
+                                task.wait(0.1)
+                                Tween(workspace.Flower1.CFrame)
+                                if CheckTool("Flower 1") then
+                                    return
+                                end
+                                v2 = workspace.Flower1
+                                v1 = v2.Transparency
+                                if v1 ~= 0 then
+                                    return
+                                end
+                            end
+                            return
+                        end
+                    end
+                    if not CheckTool("Flower 2") then
+                        if workspace.Flower2.Transparency == 0 then
+                            Tween(workspace.Flower2.CFrame)
+                            while true do
+                                task.wait(0.1)
+                                Tween(workspace.Flower2.CFrame)
+                                if CheckTool("Flower 2") then
+                                    return
+                                end
+                                v2 = workspace.Flower2
+                                v1 = v2.Transparency
+                                if v1 ~= 0 then
+                                    return
+                                end
+                            end
+                            return
+                        end
+                    end
+                    if CheckTool("Flower 3") then
+                        if not CheckTool("Flower 1") then
+                            return
+                        end
+                        if not CheckTool("Flower 2") then
+                            return
+                        end
+                        if not CheckTool("Flower 3") then
+                            return
+                        end
+                        COMMF_:InvokeServer("Alchemist", "3")
+                        return
+                    end
+                    v2, v3 = workspace.Enemies:GetChildren()
+                    for v4, v5 in next, v2, v3 do
+                        if v5.Name == "Swan Pirate" then
+                            if not v5:FindFirstChildWhichIsA("Humanoid") then
+                                continue
+                            end
+                            v7 = v5.Humanoid
+                            if 0 >= v7.Health then
+                                continue
+                            end
+                            if not v5.HumanoidRootPart then
+                                continue
+                            end
+                            repeat
+                                task.wait()
+                                KillMonster(v5.Name)
+                            until not v5
+                                or not v5:FindFirstChildWhichIsA("Humanoid")
+                                or v5.Humanoid.Health <= 0
+                                or not v5:FindFirstChild("HumanoidRootPart")
+                                or CheckTool("Flower 3")
+                        else
+                            Tween(CFrame.new(980.0985107421875, 121.331298828125, 1287.2093505859375))
+                        end
+                    end
+                    return
+                end
+                if CyborgBlockPartUnlocked == "unlock"
+                    or game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CyborgTrainer", "Check") == true then
+                    v1 = v8.Data.Fragments.Value
+                    if v22 then
+                        if v1 < 1000 then
+                            v22 = false
+                        end
+                    elseif v1 >= 2500 then
+                        v22 = true
+                    end
+                    if not v22 and not CheckMonster("Order") and not CheckTool("Microchip") then
+                        v9("WAITING FOR FRAGMENTS")
+                        task.wait(2)
+                        return
+                    end
+                if v22 == false then
+                    if 2500 <= v8.Data.Fragments.Value then
+                        v22 = true
+                    end
+                end
+                if CheckMonster("Order") then
+                    if not CheckTool("Core Brain") then
+                        v3, v4 = workspace.Enemies:GetChildren()
+                        for v5, v6 in next, v3, v4 do
+                            v7 = v6.Name
+                            if v7 ~= "Order" then
+                                continue
+                            end
+                            v7 = v6:FindFirstChildWhichIsA("Humanoid")
+                            if not v7 then
+                                continue
+                            end
+                            v7 = v6.Humanoid.Health
+                            if 0 >= v7 then
+                                continue
+                            end
+                            v7 = v6.HumanoidRootPart
+                            if not v7 then
+                                continue
+                            end
+                            repeat
+                                task.wait(0.01)
+                                v9("FARM ORDER BOSS")
+                                KillMonster(v6.Name)
+                                if not v6 then
+                                    break
+                                end
+                                v7 = v6:FindFirstChildWhichIsA("Humanoid")
+                                if not v7 then
+                                    break
+                                end
+                                v7 = v6.Humanoid.Health
+                                if v7 <= 0 then
+                                    break
+                                end
+                                v7 = v6.HumanoidRootPart
+                                if not v7 then
+                                    break
+                                end
+                                v7 = CheckTool("Core Brain")
+                                if v7 then
+                                    break
+                                end
+                                v7 = Character.Humanoid
+                                if not v7 then
+                                    break
+                                end
+                                v7 = Character.Humanoid.Health
+                                k = 0
+                            until v7 <= k
+                        end
+                        v3 = function()
+                            Tween(ReplicatedStorage.Order:GetPivot())
+                        end
+                        pcall(v3)
+                        return
+                    end
+                end
+                if CheckTool("Core Brain") then
+                    writefile(v10, "unlock")
+                    CyborgBlockPartUnlocked = "unlock"
+                end
+                if not CheckTool("Microchip") then
+                    if not CheckTool("Core Brain") then
+                        COMMF_:InvokeServer("BlackbeardReward", "Microchip", "2")
+                        task.wait(0.5)
+                    end
+                end
+                v7 = workspace.Map.CircleIsland
+                fireclickdetector(v7.RaidSummon.Button.Main.ClickDetector)
+                COMMF_:InvokeServer("CyborgTrainer", "Buy")
+                return
+                end
+                if CyborgBlockPartUnlocked == "chest" then
+                    if CheckTool("Fist of Darkness") then
+                        EquipWeapon("Fist of Darkness")
+                        v7 = workspace.Map
+                        v6 = v7.CircleIsland
+                        fireclickdetector(v6.RaidSummon.Button.Main.ClickDetector)
+                        return
+                    end
+                    v1 = {}
+                    if v21 >= 30 then
+                        return
+                    end
+                    if CheckTool("Fist of Darkness") then
+                        return
+                    end
+                    v3, v4 = CollectionService:GetTagged("_ChestTagged")
+                    for v5, v6 in next, v3, v4 do
+                        if not v6 then
+                            continue
+                        end
+                        v7 = v6.CanTouch
+                        if not v7 then
+                            continue
+                        end
+                        v7 = (v6.Position - HumanoidRootPart.Position).Magnitude
+                        v10_1 = {}
+                        v10_1.obj = v6
+                        v10_1.dist = v7
+                        v = v1
+                        table.insert(v, v10_1)
+                    end
+                    v4 = function(p0, p1)
+                        return p0.dist < p1.dist
+                    end
+                    table.sort(v1, v4)
+                    if not CheckTool("Fist of Darkness") then
+                        v3 = v1
+                        v4 = nil
+                        for v5, v6 in next, v3, v4 do
+                            v7 = v6.obj
+                            if not v7:IsA("BasePart") then
+                                continue
+                            end
+                            if not v7.Name:find("Chest") then
+                                continue
+                            end
+                            if v7.CanTouch then
+                                v9("AUTO FARM CHEST")
+                                repeat
+                                    task.wait()
+                                    if Character.Humanoid then
+                                        if 0 < Character.Humanoid.Health then
+                                            Tween(v7.CFrame)
+                                            v10_1 = function()
+                                                v7.CanTouch = false
+                                            end
+                                            task.delay(2, v10_1)
+                                        end
+                                    end
+                                    v = function()
+                                        local v0, v1
+                                        if Character.Humanoid.FloorMaterial == Enum.Material.Air then
+                                            v1 = {}
+                                            v1[1] = Enum.HumanoidStateType.Jumping
+                                            v1[2] = Enum.HumanoidStateType.Dead
+                                            if table.find(v1, Character.Humanoid:GetState()) then
+                                                return
+                                            end
+                                        end
+                                        v0 = Character:FindFirstChildWhichIsA("Humanoid")
+                                        v0:ChangeState(Enum.HumanoidStateType.Jumping)
+                                    end
+                                    pcall(v)
+                                    if not v7.CanTouch then
+                                        break
+                                    end
+                                    k = CheckTool("Fist of Darkness")
+                                until k
+                                v21 = (v21 + 1)
+                                if 30 <= v21 then
+                                    break
+                                end
+                                if CheckTool("Fist of Darkness") then
+                                    break
+                                end
+                                if CheckMonster("Darkbeard") then
+                                    break
+                                end
+                            end
+                            if (v5 % 250) ~= 0 then
+                                continue
+                            end
+                            task.wait(0.01)
+                        end
+                    end
+                    if CheckTool("Fist of Darkness") then
+                        return
+                    end
+                    if CheckMonster("Darkbeard") then
+                        return
+                    end
+                    task.wait(3)
+                    HopServer()
+                    return
+                end
+                v7 = workspace.Map
+                fireclickdetector(v7.CircleIsland.RaidSummon.Button.Main.ClickDetector)
+            end
+        end
+        xpcall(func_0, function(p0)
+            local v4
+            warn(p0)
+            v4 = {}
+            v4.Title = "ERROR"
+            v4.Text = p0
+            StarterGui:SetCore("SendNotification", v4)
+        end)
+    end
+end)
+task.spawn(function()
+    local func_0
+    while true do
+        if not task.wait(4) then
+            break
+        end
+        func_0 = function()
+            local v1, v5, func_0, v8_1
+            if not (Character and Character:FindFirstChild("Humanoid") and Character.Humanoid.Health > 0) then
+                return
+            end
+            if not Character:FindFirstChild("HasBuso") then
+                COMMF_:InvokeServer("Buso")
+            end
+            v1 = {}
+            v1[1] = "Buso"
+            v1[2] = "Geppo"
+            v1[3] = "Soru"
+            for k, v in next, v1 do
+                if CollectionService:HasTag(Character, v) then
+                    continue
+                end
+                v5 = v8.Data.Beli.Value
+                func_0 = function(p0)
+                    if p0 == "Geppo" then
+                        return 10000
+                    end
+                    if p0 == "Buso" then
+                        return 25000
+                    end
+                    if p0 == "Soru" then
+                        return 100000
+                    end
+                    return 0
+                end
+                if func_0(v) > v5 then
+                    continue
+                end
+                v8_1 = v
+                COMMF_:InvokeServer("BuyHaki", v8_1)
+            end
+        end
+        xpcall(func_0, function(p0)
+            warn("LL: " .. p0)
+        end)
+    end
+end)
+v24 = GuiService.ErrorMessageChanged
+v24:Connect(newcclosure(function()
+    local v0
+    v0 = GuiService:GetErrorType()
+    if v0 == Enum.ConnectionError.DisconnectErrors then
+        while true do
+            TeleportService:TeleportToPlaceInstance(PlaceId, JobId, v8)
+            task.wait(5)
+        end
+    end
+end))
