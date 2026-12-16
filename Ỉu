@@ -1,2 +1,43 @@
+class Square:
+    def __init__(self, side):
+        self.side = side
 
-https://drive.usercontent.google.com/download?id=1L1J0PtB5ANoNNgMC8eorFVsD02sLh9_r&export=download&authuser=0
+    def perimeter(self):
+        return 4 * self.side
+
+class Rectangle:
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
+
+    def perimeter(self):
+        return 2 * (self.width + self.height)
+
+sq = Square(4)
+rect = Rectangle(6, 4)
+
+print("Chu vi hình vuông:", sq.perimeter())
+print("Chu vi hình chữ nhật:", rect.perimeter())
+
+
+class Product:
+    def __init__(self, name, price):
+        self.name = name
+        self.price = price
+
+    def total_price(self, quantity):
+        return self.price * quantity
+
+class DeliveryProduct(Product):
+    def __init__(self, name, price, delivery_fee):
+        super().__init__(name, price)
+        self.delivery_fee = delivery_fee
+
+    def total_price(self, quantity):
+        return super().total_price(quantity) + self.delivery_fee
+
+prod1 = Product("Vở", 20000)
+prod2 = DeliveryProduct("Vở", 20000, 10000)
+
+print("Tiền mua Product (3 món):", prod1.total_price(3))
+print("Tiền mua DeliveryProduct (3 món):", prod2.total_price(3))
