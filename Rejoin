@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/sh
 
-SCRIPT_VER="v2.10"
+SCRIPT_VER="v2.11"
 SCRIPT_UPDATED="2026-12-18"
 REPO_RAW="https://raw.githubusercontent.com/no6736/73/refs/heads/main/Rejoin"
 
@@ -16,7 +16,7 @@ JOIN_TIMEOUT=150
 STUCK_TIMEOUT=90
 STALE_SEC=240
 
-USE_HEARTBEAT=0
+USE_HEARTBEAT=1
 HB_DIR="/sdcard/Arceus X/Workspace"
 HB_GRACE=90
 HB_TIMEOUT=120
