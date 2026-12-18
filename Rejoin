@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/sh
 
-SCRIPT_VER="v2.13"
+SCRIPT_VER="v2.14"
 SCRIPT_UPDATED="2026-12-18"
 REPO_RAW="https://raw.githubusercontent.com/no6736/73/refs/heads/main/Rejoin"
 
@@ -140,13 +140,20 @@ get_pid() {
 is_pkg_visible() {
   pkg="$1"
   out=$(su -c "
-    va=\$(dumpsys window visible-apps 2>/dev/null)
-    if [ -n \"\$va\" ]; then
-      printf '%s\n' \"\$va\" | grep -Fq '$pkg/' && echo '1' && exit 0
-    fi
-    dumpsys window windows 2>/dev/null | awk -v p='$pkg/' '
-      /Window #/ { in_w = (index(\$0, p) > 0); next }
-      in_w && /(isOnScreen=true|mHasSurface=true|isVisible=true)/ { print 1; exit }
+    dumpsys window displays 2>/dev/null | awk -v p='$pkg/' '
+      /Activity #/ {
+        if (in_a && vis && !hid) { found = 1; exit }
+        in_a = (index(\$0, p) > 0)
+        vis = 0; hid = 0
+        next
+      }
+      in_a {
+        if (index(\$0, \"hidden=true\") > 0 || index(\$0, \"mClientHidden=true\") > 0 || index(\$0, \"hasVisible=false\") > 0) hid = 1
+        if (index(\$0, \"hidden=false\") > 0 && index(\$0, \"hasVisible=true\") > 0) vis = 1
+      }
+      END {
+        if (found || (in_a && vis && !hid)) print 1
+      }
     '
   " 2>/dev/null | tr -d '\r\n')
   [ "$out" = "1" ]
