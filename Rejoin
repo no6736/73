@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/sh
 
-SCRIPT_VER="v2.11"
+SCRIPT_VER="v2.13"
 SCRIPT_UPDATED="2026-12-18"
 REPO_RAW="https://raw.githubusercontent.com/no6736/73/refs/heads/main/Rejoin"
 
@@ -22,14 +22,16 @@ HB_GRACE=90
 HB_TIMEOUT=120
 
 USE_MEGA_COUNT=1
+SHOW_HIDDEN=1
 WIN_MODE="--windowingMode 5"
 PROTECT_TERMUX=1
 
+# De trong hoac giu USERID_ de tu dong lay UserId tu log Roblox
 get_hb_file() {
   case "$1" in
-    zam.arceut) echo "hb_USERID_T.txt" ;;
-    zam.arceuu) echo "hb_USERID_U.txt" ;;
-    zam.arceuv) echo "hb_USERID_V.txt" ;;
+    zam.arceut) echo "" ;;
+    zam.arceuu) echo "" ;;
+    zam.arceuv) echo "" ;;
     *) echo "" ;;
   esac
 }
@@ -65,7 +67,7 @@ show_version_banner() {
   echo "========================================"
   echo "  Rejoin Blox Fruits | VER: $SCRIPT_VER ($SCRIPT_UPDATED)"
   echo "  PKGS: $PKGS"
-  echo "  WIN_MODE=$WIN_MODE | MEGA=$USE_MEGA_COUNT | HB=$USE_HEARTBEAT"
+  echo "  WIN_MODE=$WIN_MODE | MEGA=$USE_MEGA_COUNT | HB=$USE_HEARTBEAT | SHOW=$SHOW_HIDDEN"
   echo "========================================"
 }
 
@@ -135,17 +137,51 @@ get_pid() {
   esac
 }
 
-get_hb_mtime() {
+is_pkg_visible() {
   pkg="$1"
-  hf=$(get_hb_file "$pkg")
-  if [ -z "$hf" ]; then
-    echo "-1"
+  out=$(su -c "
+    va=\$(dumpsys window visible-apps 2>/dev/null)
+    if [ -n \"\$va\" ]; then
+      printf '%s\n' \"\$va\" | grep -Fq '$pkg/' && echo '1' && exit 0
+    fi
+    dumpsys window windows 2>/dev/null | awk -v p='$pkg/' '
+      /Window #/ { in_w = (index(\$0, p) > 0); next }
+      in_w && /(isOnScreen=true|mHasSurface=true|isVisible=true)/ { print 1; exit }
+    '
+  " 2>/dev/null | tr -d '\r\n')
+  [ "$out" = "1" ]
+}
+
+get_launch_comp() {
+  su -c "cmd package resolve-activity --brief '$1' 2>/dev/null | tail -n 1" 2>/dev/null | tr -d '\r\n'
+}
+
+show_pkg_window() {
+  pkg="$1"
+  comp=$(get_launch_comp "$pkg")
+  if [ -n "$comp" ]; then
+    log_msg "$pkg: Tab bi an/thu nho -> mo lai cua so ($comp)"
+    su -c "am start $WIN_MODE --activity-brought-to-front -n '$comp'" >/dev/null 2>&1
+  else
+    log_msg "$pkg: Tab bi an/thu nho -> gui lai link"
+    join_bf "$pkg"
     return 0
   fi
+  sleep "$TAB_GAP"
+}
+
+get_hb_mtime() {
+  pkg="$1"
+  uid=$(clean_num "$2")
+  hf=$(get_hb_file "$pkg")
   case "$hf" in
-    *USERID_*)
-      echo "-1"
-      return 0
+    ''|*USERID_*)
+      if [ "$uid" -gt 0 ]; then
+        hf="hb_${uid}.txt"
+      else
+        echo "-1"
+        return 0
+      fi
       ;;
   esac
   if [ -n "$HB_DIR" ]; then
@@ -203,7 +239,7 @@ check_log_state() {
   su -c "
     f=\$(ls -t /data/data/$pkg/files/appData/logs/*_Player_*.log 2>/dev/null | head -n 1)
     if [ -z \"\$f\" ] || [ \"\$f\" = \"$oldlog\" ]; then
-      printf 'NO_LOG|0|0|0||\n'
+      printf 'NO_LOG|0|0|0||0|\n'
       exit 0
     fi
     mt=\$(stat -c %Y \"\$f\" 2>/dev/null || echo 0)
@@ -213,6 +249,8 @@ check_log_state() {
     case \"\$des\" in ''|*[!0-9]*) des=0 ;; esac
     last_ev=\$(grep -vE 'SignalRCoreError|AssetDelivery|AssetProvider|CreatorError|CreatorWarning|HangMonitor|Client:Disconnect' \"\$f\" 2>/dev/null | grep -E 'returnToLuaApp:|launchUGCGame:|setStage: .stage:UGCGame.|! Joining game|doTeleport:|Connection accepted from|Destroying MegaReplicator|Lost connection|Connection lost|Sending disconnect|ClientDisconnect|Disconnected from server|Disconnect from ' | tail -n 1)
     univ=\$(grep -F 'universeid:' \"\$f\" 2>/dev/null | sed -n 's/.*universeid:\([0-9][0-9]*\).*/\1/p' | tail -n 1)
+    uid=\$(grep -iE 'userid[:= ]+[0-9]{5,}|\"userid\":[0-9]{5,}' \"\$f\" 2>/dev/null | sed -n 's/.*[uU][sS][eE][rR][iI][dD][^0-9]\{1,5\}\([0-9][0-9]*\).*/\1/p' | tail -n 1)
+    case \"\$uid\" in ''|*[!0-9]*) uid=0 ;; esac
     st='OTHER'
     case \"\$last_ev\" in
       *'returnToLuaApp:'*) st='HOME' ;;
@@ -235,7 +273,7 @@ check_log_state() {
         st='DISCONNECTED'
       fi
     fi
-    printf '%s|%s|%s|%s|%s|%s\n' \"\$st\" \"\$mt\" \"\$acc\" \"\$des\" \"\$univ\" \"\$last_ev\"
+    printf '%s|%s|%s|%s|%s|%s|%s\n' \"\$st\" \"\$mt\" \"\$acc\" \"\$des\" \"\$univ\" \"\$uid\" \"\$last_ev\"
   " 2>/dev/null | tr -d '\r'
 }
 
@@ -266,7 +304,14 @@ while true; do
     acc=$(clean_num "$(printf '%s' "$info" | cut -d'|' -f3)")
     des=$(clean_num "$(printf '%s' "$info" | cut -d'|' -f4)")
     univ=$(printf '%s' "$info" | cut -d'|' -f5)
-    ev=$(printf '%s' "$info" | cut -d'|' -f6- | cut -c1-110)
+    uid=$(clean_num "$(printf '%s' "$info" | cut -d'|' -f6)")
+    ev=$(printf '%s' "$info" | cut -d'|' -f7- | cut -c1-110)
+
+    if [ "$uid" -gt 0 ]; then
+      save_val "${pkg}_uid" "$uid"
+    else
+      uid=$(read_num "${pkg}_uid")
+    fi
 
     now=$(date +%s)
     age=-1
@@ -311,6 +356,11 @@ while true; do
           continue
         fi
 
+        if [ "$SHOW_HIDDEN" -eq 1 ] && ! is_pkg_visible "$pkg"; then
+          show_pkg_window "$pkg"
+          continue
+        fi
+
         clear_timers "$pkg"
         hb_status="off"
         if [ "$USE_HEARTBEAT" -eq 1 ]; then
@@ -320,10 +370,10 @@ while true; do
             conn_t="$now"
           fi
           conn_elapsed=$((now - conn_t))
-          hb_mt=$(get_hb_mtime "$pkg")
+          hb_mt=$(get_hb_mtime "$pkg" "$uid")
 
           if [ "$hb_mt" -eq -1 ]; then
-            hb_status="chua_cau_hinh"
+            hb_status="chua_ro_uid"
           elif [ "$hb_mt" -ge "$conn_t" ]; then
             hb_age=$((now - hb_mt))
             if [ "$hb_age" -lt 0 ]; then
@@ -343,7 +393,7 @@ while true; do
           fi
         fi
 
-        log_msg "$pkg: OK (pid=$pid, acc=$acc/des=$des, log=${age}s, hb=$hb_status)"
+        log_msg "$pkg: OK (pid=$pid, uid=$uid, acc=$acc/des=$des, log=${age}s, hb=$hb_status)"
         ;;
       DISCONNECTED)
         clear_timers "$pkg"
