@@ -9,6 +9,8 @@ RETRY_LINK_SEC=20
 DISCONNECT_CONFIRM=25
 JOIN_TIMEOUT=180
 STUCK_TIMEOUT=180
+STALE_SEC=240
+CHECK_WIN=1
 
 if [ "$#" -gt 0 ]; then
   PKGS="$*"
@@ -24,6 +26,13 @@ log_msg() {
   echo "[$(date +%H:%M:%S)] $*"
 }
 
+clean_num() {
+  case "$1" in
+    ''|*[!0-9]*) echo "0" ;;
+    *) echo "$1" ;;
+  esac
+}
+
 read_val() {
   f="$STATE_DIR/$1"
   if [ -f "$f" ]; then
@@ -32,11 +41,7 @@ read_val() {
 }
 
 read_num() {
-  v=$(read_val "$1")
-  case "$v" in
-    ''|*[!0-9]*) echo "0" ;;
-    *) echo "$v" ;;
-  esac
+  clean_num "$(read_val "$1")"
 }
 
 save_val() {
@@ -54,6 +59,18 @@ get_pid() {
     ''|*[!0-9]*) echo "" ;;
     *) echo "$out" ;;
   esac
+}
+
+get_win_act() {
+  su -c "
+    wout=\$(dumpsys window windows 2>/dev/null)
+    aout=\$(dumpsys activity activities 2>/dev/null)
+    wtot=\$(printf '%s\n' \"\$wout\" | grep -c .)
+    atot=\$(printf '%s\n' \"\$aout\" | grep -c .)
+    wcnt=\$(printf '%s\n' \"\$wout\" | grep -Fc '$1')
+    acnt=\$(printf '%s\n' \"\$aout\" | grep -Fc '$1/')
+    printf '%s|%s|%s|%s\n' \"\$wtot\" \"\$atot\" \"\$wcnt\" \"\$acnt\"
+  " 2>/dev/null | tr -d '\r'
 }
 
 get_latest_log() {
@@ -100,9 +117,10 @@ check_log_state() {
   su -c "
     f=\$(ls -t /data/data/$pkg/files/appData/logs/*_Player_*.log 2>/dev/null | head -n 1)
     if [ -z \"\$f\" ] || [ \"\$f\" = \"$oldlog\" ]; then
-      printf 'NO_LOG||\n'
+      printf 'NO_LOG|0||\n'
       exit 0
     fi
+    mt=\$(stat -c %Y \"\$f\" 2>/dev/null || echo 0)
     last_ev=\$(grep -vE 'SignalRCoreError|AssetDelivery|AssetProvider|CreatorError|CreatorWarning|HangMonitor|Client:Disconnect' \"\$f\" 2>/dev/null | grep -E 'returnToLuaApp:|launchUGCGame:|setStage: .stage:UGCGame.|! Joining game|doTeleport:|Connection accepted from|Lost connection|Connection lost|Sending disconnect|ClientDisconnect|Disconnected from server|Disconnect from ' | tail -n 1)
     univ=\$(grep -F 'universeid:' \"\$f\" 2>/dev/null | sed -n 's/.*universeid:\([0-9][0-9]*\).*/\1/p' | tail -n 1)
     case \"\$last_ev\" in
@@ -112,7 +130,7 @@ check_log_state() {
       *'Lost connection'*|*'Connection lost'*|*'Sending disconnect'*|*'ClientDisconnect'*|*'Disconnected from server'*|*'Disconnect from '*) st='DISCONNECTED' ;;
       *) st='OTHER' ;;
     esac
-    printf '%s|%s|%s\n' \"\$st\" \"\$univ\" \"\$last_ev\"
+    printf '%s|%s|%s|%s\n' \"\$st\" \"\$mt\" \"\$univ\" \"\$last_ev\"
   " 2>/dev/null | tr -d '\r'
 }
 
@@ -121,7 +139,7 @@ if ! su -c id 2>/dev/null | grep -q 'uid=0'; then
   exit 1
 fi
 
-log_msg "Bat dau canh (v2.1): $PKGS"
+log_msg "Bat dau canh (v2.3): $PKGS"
 
 while true; do
   now=$(date +%s)
@@ -133,14 +151,49 @@ while true; do
       continue
     fi
 
+    wcnt="NA"
+    acnt="NA"
+    if [ "$CHECK_WIN" -eq 1 ]; then
+      winfo=$(get_win_act "$pkg")
+      wtot=$(clean_num "$(printf '%s' "$winfo" | cut -d'|' -f1)")
+      atot=$(clean_num "$(printf '%s' "$winfo" | cut -d'|' -f2)")
+      wcnt=$(clean_num "$(printf '%s' "$winfo" | cut -d'|' -f3)")
+      acnt=$(clean_num "$(printf '%s' "$winfo" | cut -d'|' -f4)")
+      if [ "$wtot" -gt 0 ] && [ "$atot" -gt 0 ] && [ "$wcnt" -eq 0 ] && [ "$acnt" -eq 0 ]; then
+        sleep 5
+        winfo2=$(get_win_act "$pkg")
+        wtot2=$(clean_num "$(printf '%s' "$winfo2" | cut -d'|' -f1)")
+        atot2=$(clean_num "$(printf '%s' "$winfo2" | cut -d'|' -f2)")
+        wcnt2=$(clean_num "$(printf '%s' "$winfo2" | cut -d'|' -f3)")
+        acnt2=$(clean_num "$(printf '%s' "$winfo2" | cut -d'|' -f4)")
+        if [ "$wtot2" -gt 0 ] && [ "$atot2" -gt 0 ] && [ "$wcnt2" -eq 0 ] && [ "$acnt2" -eq 0 ]; then
+          restart_bf "$pkg" "mat cua so (win=0, act=0, pid=$pid)"
+          continue
+        fi
+        wcnt="$wcnt2"
+        acnt="$acnt2"
+      fi
+    fi
+
     oldlog=$(read_val "${pkg}_oldlog")
     info=$(check_log_state "$pkg" "$oldlog")
     st=$(printf '%s' "$info" | cut -d'|' -f1)
-    univ=$(printf '%s' "$info" | cut -d'|' -f2)
-    ev=$(printf '%s' "$info" | cut -d'|' -f3- | cut -c1-120)
+    mt=$(clean_num "$(printf '%s' "$info" | cut -d'|' -f2)")
+    univ=$(printf '%s' "$info" | cut -d'|' -f3)
+    ev=$(printf '%s' "$info" | cut -d'|' -f4- | cut -c1-120)
+
+    age=-1
+    if [ "$mt" -gt 0 ]; then
+      age=$((now - mt))
+    fi
 
     if [ "$st" != "NO_LOG" ] && [ -n "$oldlog" ]; then
       rm -f "$STATE_DIR/${pkg}_oldlog"
+    fi
+
+    if [ "$STALE_SEC" -gt 0 ] && [ "$age" -ge "$STALE_SEC" ]; then
+      restart_bf "$pkg" "log dung ${age}s (pid=$pid)"
+      continue
     fi
 
     case "$st" in
@@ -150,7 +203,7 @@ while true; do
           log_msg "$pkg: Dang o universe $univ (khong phai BF) -> gui lai link"
           join_bf "$pkg"
         else
-          log_msg "$pkg: OK (pid=$pid, da ket noi server BF)"
+          log_msg "$pkg: OK (pid=$pid, win=$wcnt, act=$acnt, log=${age}s)"
         fi
         ;;
       DISCONNECTED)
@@ -162,7 +215,7 @@ while true; do
         else
           info2=$(check_log_state "$pkg" "$oldlog")
           st2=$(printf '%s' "$info2" | cut -d'|' -f1)
-          ev2=$(printf '%s' "$info2" | cut -d'|' -f3- | cut -c1-120)
+          ev2=$(printf '%s' "$info2" | cut -d'|' -f4- | cut -c1-120)
           if [ "$st2" = "DISCONNECTED" ] || [ "$st2" = "HOME" ]; then
             restart_bf "$pkg" "bi disconnect ($st2) [$ev2]"
           else
