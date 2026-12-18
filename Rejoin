@@ -3,14 +3,19 @@
 PLACE_ID="2753915549"
 UNIVERSE_ID="994732206"
 CHECK_SEC=20
-LOAD_SEC=18
-TAB_GAP=10
+LOAD_SEC=25
+TAB_GAP=15
 RETRY_LINK_SEC=20
 DISCONNECT_CONFIRM=25
+SOFT_TIMEOUT=60
 JOIN_TIMEOUT=180
 STUCK_TIMEOUT=180
 STALE_SEC=240
 CHECK_WIN=1
+USE_MEGA_COUNT=1
+USE_SOFT_REJOIN=1
+WIN_MODE=""
+PROTECT_TERMUX=1
 
 if [ "$#" -gt 0 ]; then
   PKGS="$*"
@@ -49,7 +54,19 @@ save_val() {
 }
 
 clear_timers() {
-  rm -f "$STATE_DIR/${1}_start" "$STATE_DIR/${1}_lastlink"
+  rm -f "$STATE_DIR/${1}_start" "$STATE_DIR/${1}_lastlink" "$STATE_DIR/${1}_soft"
+}
+
+protect_termux() {
+  if [ "$PROTECT_TERMUX" -ne 1 ]; then
+    return 0
+  fi
+  su -c "
+    dumpsys deviceidle whitelist +com.termux >/dev/null 2>&1
+    for tp in \$(pidof com.termux 2>/dev/null); do
+      echo -500 > /proc/\$tp/oom_score_adj 2>/dev/null
+    done
+  " >/dev/null 2>&1
 }
 
 get_pid() {
@@ -80,7 +97,7 @@ get_latest_log() {
 join_bf() {
   pkg="$1"
   log_msg "$pkg: Gui link Blox Fruits ($PLACE_ID)"
-  su -c "am start -a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'" >/dev/null 2>&1
+  su -c "am start $WIN_MODE -a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'" >/dev/null 2>&1
   save_val "${pkg}_lastlink" "$(date +%s)"
   sleep "$TAB_GAP"
 }
@@ -91,8 +108,16 @@ launch_bf() {
   save_val "${pkg}_oldlog" "$old"
   clear_timers "$pkg"
   save_val "${pkg}_start" "$(date +%s)"
+  comp=$(su -c "cmd package resolve-activity --brief '$pkg' 2>/dev/null | tail -n 1" 2>/dev/null | tr -d '\r')
   log_msg "$pkg: Mo app"
-  su -c "monkey -p '$pkg' -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1
+  case "$comp" in
+    "$pkg"/*)
+      su -c "am start $WIN_MODE -n '$comp'" >/dev/null 2>&1
+      ;;
+    *)
+      su -c "am start $WIN_MODE -a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'" >/dev/null 2>&1
+      ;;
+  esac
   sleep "$LOAD_SEC"
   join_bf "$pkg"
 }
@@ -101,13 +126,23 @@ restart_bf() {
   pkg="$1"
   reason="$2"
   log_msg "$pkg: KILL tab ($reason)"
-  su -c "am force-stop $pkg" >/dev/null 2>&1
-  sleep 2
+  p=$(get_pid "$pkg")
+  if [ -n "$p" ]; then
+    su -c "kill -15 $p" >/dev/null 2>&1
+    sleep 5
+  fi
+  left=$(get_pid "$pkg")
+  if [ -n "$left" ]; then
+    su -c "am force-stop '$pkg'" >/dev/null 2>&1
+    sleep 4
+  fi
   left=$(get_pid "$pkg")
   if [ -n "$left" ]; then
     su -c "kill -9 $left" >/dev/null 2>&1
-    sleep 1
+    sleep 2
   fi
+  sleep 2
+  protect_termux
   launch_bf "$pkg"
 }
 
@@ -117,20 +152,39 @@ check_log_state() {
   su -c "
     f=\$(ls -t /data/data/$pkg/files/appData/logs/*_Player_*.log 2>/dev/null | head -n 1)
     if [ -z \"\$f\" ] || [ \"\$f\" = \"$oldlog\" ]; then
-      printf 'NO_LOG|0||\n'
+      printf 'NO_LOG|0|0|0||\n'
       exit 0
     fi
     mt=\$(stat -c %Y \"\$f\" 2>/dev/null || echo 0)
-    last_ev=\$(grep -vE 'SignalRCoreError|AssetDelivery|AssetProvider|CreatorError|CreatorWarning|HangMonitor|Client:Disconnect' \"\$f\" 2>/dev/null | grep -E 'returnToLuaApp:|launchUGCGame:|setStage: .stage:UGCGame.|! Joining game|doTeleport:|Connection accepted from|Lost connection|Connection lost|Sending disconnect|ClientDisconnect|Disconnected from server|Disconnect from ' | tail -n 1)
+    acc=\$(grep -Fc 'Connection accepted from' \"\$f\" 2>/dev/null)
+    des=\$(grep -Fc 'Destroying MegaReplicator' \"\$f\" 2>/dev/null)
+    case \"\$acc\" in ''|*[!0-9]*) acc=0 ;; esac
+    case \"\$des\" in ''|*[!0-9]*) des=0 ;; esac
+    last_ev=\$(grep -vE 'SignalRCoreError|AssetDelivery|AssetProvider|CreatorError|CreatorWarning|HangMonitor|Client:Disconnect' \"\$f\" 2>/dev/null | grep -E 'returnToLuaApp:|launchUGCGame:|setStage: .stage:UGCGame.|! Joining game|doTeleport:|Connection accepted from|Destroying MegaReplicator|Lost connection|Connection lost|Sending disconnect|ClientDisconnect|Disconnected from server|Disconnect from ' | tail -n 1)
     univ=\$(grep -F 'universeid:' \"\$f\" 2>/dev/null | sed -n 's/.*universeid:\([0-9][0-9]*\).*/\1/p' | tail -n 1)
+    st='OTHER'
     case \"\$last_ev\" in
-      *'Connection accepted from'*) st='CONNECTED' ;;
-      *'! Joining game'*|*'doTeleport:'*|*'launchUGCGame:'*|*'setStage: '*) st='JOINING' ;;
       *'returnToLuaApp:'*) st='HOME' ;;
+      *'! Joining game'*|*'doTeleport:'*|*'launchUGCGame:'*|*'setStage: '*) st='JOINING' ;;
       *'Lost connection'*|*'Connection lost'*|*'Sending disconnect'*|*'ClientDisconnect'*|*'Disconnected from server'*|*'Disconnect from '*) st='DISCONNECTED' ;;
-      *) st='OTHER' ;;
+      *'Connection accepted from'*) st='CONNECTED' ;;
+      *'Destroying MegaReplicator'*)
+        if [ '$USE_MEGA_COUNT' -eq 1 ]; then
+          st='DISCONNECTED'
+        fi
+        ;;
     esac
-    printf '%s|%s|%s|%s\n' \"\$st\" \"\$mt\" \"\$univ\" \"\$last_ev\"
+    if [ '$USE_MEGA_COUNT' -eq 1 ]; then
+      if [ \"\$acc\" -gt 0 ] && [ \"\$acc\" -gt \"\$des\" ]; then
+        case \"\$last_ev\" in
+          *'returnToLuaApp:'*|*'! Joining game'*|*'doTeleport:'*|*'Lost connection'*|*'Connection lost'*|*'Sending disconnect'*|*'ClientDisconnect'*|*'Disconnected from server'*|*'Disconnect from '*) ;;
+          *) st='CONNECTED' ;;
+        esac
+      elif [ \"\$acc\" -gt 0 ] && [ \"\$des\" -ge \"\$acc\" ] && [ \"\$st\" = 'CONNECTED' ]; then
+        st='DISCONNECTED'
+      fi
+    fi
+    printf '%s|%s|%s|%s|%s|%s\n' \"\$st\" \"\$mt\" \"\$acc\" \"\$des\" \"\$univ\" \"\$last_ev\"
   " 2>/dev/null | tr -d '\r'
 }
 
@@ -139,10 +193,10 @@ if ! su -c id 2>/dev/null | grep -q 'uid=0'; then
   exit 1
 fi
 
-log_msg "Bat dau canh (v2.3): $PKGS"
+protect_termux
+log_msg "Bat dau canh (v2.5): $PKGS"
 
 while true; do
-  now=$(date +%s)
   for pkg in $PKGS; do
     pid=$(get_pid "$pkg")
     if [ -z "$pid" ]; then
@@ -179,12 +233,18 @@ while true; do
     info=$(check_log_state "$pkg" "$oldlog")
     st=$(printf '%s' "$info" | cut -d'|' -f1)
     mt=$(clean_num "$(printf '%s' "$info" | cut -d'|' -f2)")
-    univ=$(printf '%s' "$info" | cut -d'|' -f3)
-    ev=$(printf '%s' "$info" | cut -d'|' -f4- | cut -c1-120)
+    acc=$(clean_num "$(printf '%s' "$info" | cut -d'|' -f3)")
+    des=$(clean_num "$(printf '%s' "$info" | cut -d'|' -f4)")
+    univ=$(printf '%s' "$info" | cut -d'|' -f5)
+    ev=$(printf '%s' "$info" | cut -d'|' -f6- | cut -c1-110)
 
+    now=$(date +%s)
     age=-1
     if [ "$mt" -gt 0 ]; then
       age=$((now - mt))
+      if [ "$age" -lt 0 ]; then
+        age=0
+      fi
     fi
 
     if [ "$st" != "NO_LOG" ] && [ -n "$oldlog" ]; then
@@ -203,11 +263,21 @@ while true; do
           log_msg "$pkg: Dang o universe $univ (khong phai BF) -> gui lai link"
           join_bf "$pkg"
         else
-          log_msg "$pkg: OK (pid=$pid, win=$wcnt, act=$acnt, log=${age}s)"
+          log_msg "$pkg: OK (pid=$pid, acc=$acc/des=$des, win=$wcnt, log=${age}s)"
         fi
         ;;
       DISCONNECTED)
-        log_msg "$pkg: Phat hien disconnect [$ev] -> cho ${DISCONNECT_CONFIRM}s xac nhan"
+        soft_t=$(read_num "${pkg}_soft")
+        if [ "$USE_SOFT_REJOIN" -eq 1 ] && [ "$soft_t" -gt 0 ]; then
+          elapsed=$((now - soft_t))
+          if [ "$elapsed" -ge "$SOFT_TIMEOUT" ]; then
+            restart_bf "$pkg" "soft rejoin fail qua ${SOFT_TIMEOUT}s (acc=$acc/des=$des)"
+          else
+            log_msg "$pkg: Cho soft rejoin (${elapsed}s/${SOFT_TIMEOUT}s, acc=$acc/des=$des)"
+          fi
+          continue
+        fi
+        log_msg "$pkg: Phat hien disconnect (acc=$acc/des=$des) [$ev] -> cho ${DISCONNECT_CONFIRM}s xac nhan"
         sleep "$DISCONNECT_CONFIRM"
         pid2=$(get_pid "$pkg")
         if [ -z "$pid2" ]; then
@@ -215,9 +285,17 @@ while true; do
         else
           info2=$(check_log_state "$pkg" "$oldlog")
           st2=$(printf '%s' "$info2" | cut -d'|' -f1)
-          ev2=$(printf '%s' "$info2" | cut -d'|' -f4- | cut -c1-120)
+          acc2=$(clean_num "$(printf '%s' "$info2" | cut -d'|' -f3)")
+          des2=$(clean_num "$(printf '%s' "$info2" | cut -d'|' -f4)")
           if [ "$st2" = "DISCONNECTED" ] || [ "$st2" = "HOME" ]; then
-            restart_bf "$pkg" "bi disconnect ($st2) [$ev2]"
+            if [ "$USE_SOFT_REJOIN" -eq 1 ]; then
+              log_msg "$pkg: Thu soft rejoin truoc (acc=$acc2/des=$des2)"
+              save_val "${pkg}_soft" "$(date +%s)"
+              save_val "${pkg}_start" "$(date +%s)"
+              join_bf "$pkg"
+            else
+              restart_bf "$pkg" "bi disconnect ($st2, acc=$acc2/des=$des2)"
+            fi
           else
             log_msg "$pkg: Da doi sang $st2 (khong kill)"
           fi
@@ -231,9 +309,9 @@ while true; do
         fi
         elapsed=$((now - start_t))
         if [ "$elapsed" -ge "$JOIN_TIMEOUT" ]; then
-          restart_bf "$pkg" "ket Joining qua ${JOIN_TIMEOUT}s"
+          restart_bf "$pkg" "ket Joining qua ${JOIN_TIMEOUT}s (acc=$acc/des=$des)"
         else
-          log_msg "$pkg: Dang vao/teleport (${elapsed}s/${JOIN_TIMEOUT}s)"
+          log_msg "$pkg: Dang vao/teleport (${elapsed}s/${JOIN_TIMEOUT}s, acc=$acc/des=$des)"
         fi
         ;;
       NO_LOG|HOME|OTHER|*)
