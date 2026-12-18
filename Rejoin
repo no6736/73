@@ -1,29 +1,26 @@
 #!/data/data/com.termux/files/usr/bin/sh
 
-SCRIPT_VER="v2.8"
+SCRIPT_VER="v2.9"
 SCRIPT_UPDATED="2026-12-18"
 REPO_RAW="https://raw.githubusercontent.com/no6736/73/refs/heads/main/Rejoin"
 
 PLACE_ID="2753915549"
 UNIVERSE_ID="994732206"
-CHECK_SEC=20
-LOAD_SEC=25
-TAB_GAP=15
-RETRY_LINK_SEC=20
-DISCONNECT_CONFIRM=25
-SOFT_TIMEOUT=60
-JOIN_TIMEOUT=180
-STUCK_TIMEOUT=180
+CHECK_SEC=15
+AFTER_KILL_SEC=3
+TAB_GAP=6
+RETRY_LINK_SEC=15
+DISCONNECT_CONFIRM=15
+JOIN_TIMEOUT=150
+STUCK_TIMEOUT=90
 STALE_SEC=240
 
-USE_HEARTBEAT=1
+USE_HEARTBEAT=0
 HB_DIR="/sdcard/Arceus X/Workspace"
 HB_GRACE=90
 HB_TIMEOUT=120
 
-CHECK_WIN=0
 USE_MEGA_COUNT=1
-USE_SOFT_REJOIN=0
 WIN_MODE="--windowingMode 5"
 PROTECT_TERMUX=1
 
@@ -59,7 +56,7 @@ show_version_banner() {
   echo "========================================"
   echo "  Rejoin Blox Fruits | VER: $SCRIPT_VER ($SCRIPT_UPDATED)"
   echo "  PKGS: $PKGS"
-  echo "  WIN_MODE=$WIN_MODE | CHECK_WIN=$CHECK_WIN | SOFT=$USE_SOFT_REJOIN | HB=$USE_HEARTBEAT"
+  echo "  WIN_MODE=$WIN_MODE | MEGA=$USE_MEGA_COUNT | HB=$USE_HEARTBEAT"
   echo "========================================"
 }
 
@@ -100,7 +97,7 @@ save_val() {
 }
 
 clear_timers() {
-  rm -f "$STATE_DIR/${1}_start" "$STATE_DIR/${1}_lastlink" "$STATE_DIR/${1}_soft"
+  rm -f "$STATE_DIR/${1}_start" "$STATE_DIR/${1}_lastlink"
 }
 
 clear_all_timers() {
@@ -154,19 +151,13 @@ get_latest_log() {
   su -c "ls -t /data/data/$1/files/appData/logs/*_Player_*.log 2>/dev/null | head -n 1" 2>/dev/null | tr -d '\r\n'
 }
 
-run_am_start() {
-  pkg="$1"
-  shift
-  aout=$(su -c "am start $WIN_MODE $*" 2>&1 | tr -d '\r' | tr '\n' ' ')
-  case "$aout" in
-    *Error:*|*Warning:*) log_msg "$pkg: $aout" ;;
-  esac
-}
-
 join_bf() {
   pkg="$1"
   log_msg "$pkg: Gui link Blox Fruits ($PLACE_ID)"
-  run_am_start "$pkg" "-a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'"
+  aout=$(su -c "am start $WIN_MODE -a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'" 2>&1 | tr -d '\r' | tr '\n' ' ')
+  case "$aout" in
+    *Error:*|*Warning:*) log_msg "$pkg: $aout" ;;
+  esac
   save_val "${pkg}_lastlink" "$(date +%s)"
   sleep "$TAB_GAP"
 }
@@ -177,17 +168,6 @@ launch_bf() {
   save_val "${pkg}_oldlog" "$old"
   clear_all_timers "$pkg"
   save_val "${pkg}_start" "$(date +%s)"
-  comp=$(su -c "cmd package resolve-activity --brief '$pkg' 2>/dev/null | tail -n 1" 2>/dev/null | tr -d '\r')
-  log_msg "$pkg: Mo app"
-  case "$comp" in
-    "$pkg"/*)
-      run_am_start "$pkg" "-n '$comp'"
-      ;;
-    *)
-      run_am_start "$pkg" "-a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'"
-      ;;
-  esac
-  sleep "$LOAD_SEC"
   join_bf "$pkg"
 }
 
@@ -195,14 +175,15 @@ restart_bf() {
   pkg="$1"
   reason="$2"
   log_msg "$pkg: KILL tab ($reason)"
-  su -c "am force-stop '$pkg'" >/dev/null 2>&1
-  sleep 4
-  left=$(get_pid "$pkg")
-  if [ -n "$left" ]; then
-    su -c "kill -9 $left" >/dev/null 2>&1
-    sleep 2
+  if [ -n "$(get_pid "$pkg")" ]; then
+    su -c "am force-stop '$pkg'" >/dev/null 2>&1
+    sleep "$AFTER_KILL_SEC"
+    left=$(get_pid "$pkg")
+    if [ -n "$left" ]; then
+      su -c "kill -9 $left" >/dev/null 2>&1
+      sleep 1
+    fi
   fi
-  sleep 3
   protect_termux
   launch_bf "$pkg"
 }
@@ -341,16 +322,6 @@ while true; do
         ;;
       DISCONNECTED)
         rm -f "$STATE_DIR/${pkg}_conn"
-        soft_t=$(read_num "${pkg}_soft")
-        if [ "$USE_SOFT_REJOIN" -eq 1 ] && [ "$soft_t" -gt 0 ]; then
-          elapsed=$((now - soft_t))
-          if [ "$elapsed" -ge "$SOFT_TIMEOUT" ]; then
-            restart_bf "$pkg" "soft rejoin fail qua ${SOFT_TIMEOUT}s (acc=$acc/des=$des)"
-          else
-            log_msg "$pkg: Cho soft rejoin (${elapsed}s/${SOFT_TIMEOUT}s, acc=$acc/des=$des)"
-          fi
-          continue
-        fi
         log_msg "$pkg: Phat hien disconnect (acc=$acc/des=$des) [$ev] -> cho ${DISCONNECT_CONFIRM}s xac nhan"
         sleep "$DISCONNECT_CONFIRM"
         pid2=$(get_pid "$pkg")
@@ -362,14 +333,7 @@ while true; do
           acc2=$(clean_num "$(printf '%s' "$info2" | cut -d'|' -f3)")
           des2=$(clean_num "$(printf '%s' "$info2" | cut -d'|' -f4)")
           if [ "$st2" = "DISCONNECTED" ] || [ "$st2" = "HOME" ]; then
-            if [ "$USE_SOFT_REJOIN" -eq 1 ]; then
-              log_msg "$pkg: Thu soft rejoin truoc (acc=$acc2/des=$des2)"
-              save_val "${pkg}_soft" "$(date +%s)"
-              save_val "${pkg}_start" "$(date +%s)"
-              join_bf "$pkg"
-            else
-              restart_bf "$pkg" "bi disconnect ($st2, acc=$acc2/des=$des2)"
-            fi
+            restart_bf "$pkg" "bi disconnect ($st2, acc=$acc2/des=$des2)"
           else
             log_msg "$pkg: Da doi sang $st2 (khong kill)"
           fi
