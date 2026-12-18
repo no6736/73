@@ -1,5 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/sh
 
+SCRIPT_VER="v2.7"
+SCRIPT_UPDATED="2026-12-18"
+REPO_RAW="https://raw.githubusercontent.com/no6736/73/refs/heads/main/Rejoin"
+
 PLACE_ID="2753915549"
 UNIVERSE_ID="994732206"
 CHECK_SEC=20
@@ -11,11 +15,16 @@ SOFT_TIMEOUT=60
 JOIN_TIMEOUT=180
 STUCK_TIMEOUT=180
 STALE_SEC=240
-CHECK_WIN=1
+CHECK_WIN=0
 USE_MEGA_COUNT=1
-USE_SOFT_REJOIN=1
-WIN_MODE=""
+USE_SOFT_REJOIN=0
+WIN_MODE="--windowingMode 5"
 PROTECT_TERMUX=1
+
+if [ "$1" = "-v" ] || [ "$1" = "--ver" ]; then
+  echo "$SCRIPT_VER ($SCRIPT_UPDATED)"
+  exit 0
+fi
 
 if [ "$#" -gt 0 ]; then
   PKGS="$*"
@@ -29,6 +38,28 @@ termux-wake-lock >/dev/null 2>&1
 
 log_msg() {
   echo "[$(date +%H:%M:%S)] $*"
+}
+
+show_version_banner() {
+  echo "========================================"
+  echo "  Rejoin Blox Fruits | VER: $SCRIPT_VER ($SCRIPT_UPDATED)"
+  echo "  PKGS: $PKGS"
+  echo "  WIN_MODE=$WIN_MODE | CHECK_WIN=$CHECK_WIN | SOFT=$USE_SOFT_REJOIN | MEGA=$USE_MEGA_COUNT"
+  echo "========================================"
+}
+
+check_remote_ver() {
+  if ! command -v curl >/dev/null 2>&1; then
+    return 0
+  fi
+  remote_ver=$(curl -fsSL --max-time 5 "${REPO_RAW}?t=$(date +%s)" 2>/dev/null | tr -d '\r' | sed -n 's/^SCRIPT_VER="\([^"]*\)".*/\1/p' | head -n 1)
+  if [ -z "$remote_ver" ]; then
+    log_msg "Ver check: khong doc duoc GitHub (bo qua)"
+  elif [ "$remote_ver" = "$SCRIPT_VER" ]; then
+    log_msg "Ver check: dang chay ban moi nhat ($SCRIPT_VER)"
+  else
+    log_msg "Ver check: GitHub dang co $remote_ver (may dang chay $SCRIPT_VER)"
+  fi
 }
 
 clean_num() {
@@ -94,10 +125,19 @@ get_latest_log() {
   su -c "ls -t /data/data/$1/files/appData/logs/*_Player_*.log 2>/dev/null | head -n 1" 2>/dev/null | tr -d '\r\n'
 }
 
+run_am_start() {
+  pkg="$1"
+  shift
+  aout=$(su -c "am start $WIN_MODE $*" 2>&1 | tr -d '\r' | tr '\n' ' ')
+  case "$aout" in
+    *Error:*|*Warning:*) log_msg "$pkg: $aout" ;;
+  esac
+}
+
 join_bf() {
   pkg="$1"
   log_msg "$pkg: Gui link Blox Fruits ($PLACE_ID)"
-  su -c "am start $WIN_MODE -a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'" >/dev/null 2>&1
+  run_am_start "$pkg" "-a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'"
   save_val "${pkg}_lastlink" "$(date +%s)"
   sleep "$TAB_GAP"
 }
@@ -112,10 +152,10 @@ launch_bf() {
   log_msg "$pkg: Mo app"
   case "$comp" in
     "$pkg"/*)
-      su -c "am start $WIN_MODE -n '$comp'" >/dev/null 2>&1
+      run_am_start "$pkg" "-n '$comp'"
       ;;
     *)
-      su -c "am start $WIN_MODE -a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'" >/dev/null 2>&1
+      run_am_start "$pkg" "-a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'"
       ;;
   esac
   sleep "$LOAD_SEC"
@@ -126,22 +166,14 @@ restart_bf() {
   pkg="$1"
   reason="$2"
   log_msg "$pkg: KILL tab ($reason)"
-  p=$(get_pid "$pkg")
-  if [ -n "$p" ]; then
-    su -c "kill -15 $p" >/dev/null 2>&1
-    sleep 5
-  fi
-  left=$(get_pid "$pkg")
-  if [ -n "$left" ]; then
-    su -c "am force-stop '$pkg'" >/dev/null 2>&1
-    sleep 4
-  fi
+  su -c "am force-stop '$pkg'" >/dev/null 2>&1
+  sleep 4
   left=$(get_pid "$pkg")
   if [ -n "$left" ]; then
     su -c "kill -9 $left" >/dev/null 2>&1
     sleep 2
   fi
-  sleep 2
+  sleep 3
   protect_termux
   launch_bf "$pkg"
 }
@@ -188,13 +220,16 @@ check_log_state() {
   " 2>/dev/null | tr -d '\r'
 }
 
+show_version_banner
+check_remote_ver
+
 if ! su -c id 2>/dev/null | grep -q 'uid=0'; then
   log_msg "LOI: Termux chua co quyen root (su)"
   exit 1
 fi
 
 protect_termux
-log_msg "Bat dau canh (v2.5): $PKGS"
+log_msg "Bat dau canh ($SCRIPT_VER): $PKGS"
 
 while true; do
   for pkg in $PKGS; do
@@ -205,8 +240,7 @@ while true; do
       continue
     fi
 
-    wcnt="NA"
-    acnt="NA"
+    wcnt="off"
     if [ "$CHECK_WIN" -eq 1 ]; then
       winfo=$(get_win_act "$pkg")
       wtot=$(clean_num "$(printf '%s' "$winfo" | cut -d'|' -f1)")
@@ -225,7 +259,6 @@ while true; do
           continue
         fi
         wcnt="$wcnt2"
-        acnt="$acnt2"
       fi
     fi
 
@@ -263,7 +296,7 @@ while true; do
           log_msg "$pkg: Dang o universe $univ (khong phai BF) -> gui lai link"
           join_bf "$pkg"
         else
-          log_msg "$pkg: OK (pid=$pid, acc=$acc/des=$des, win=$wcnt, log=${age}s)"
+          log_msg "$pkg: OK (pid=$pid, acc=$acc/des=$des, log=${age}s)"
         fi
         ;;
       DISCONNECTED)
