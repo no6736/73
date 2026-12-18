@@ -48,10 +48,10 @@ clear_timers() {
 }
 
 get_pid() {
-  out=$(su -c "pidof $1 2>/dev/null" 2>/dev/null | tr -d '\r')
-  out=$(echo $out)
-  case "$out" in
-    ''|*[!0-9 ]*) echo "" ;;
+  out=$(su -c "pidof $1 2>/dev/null" 2>/dev/null | tr -d '\r' | tr '\n\t' '  ' | sed 's/  */ /g; s/^ //; s/ $//')
+  chk=$(printf '%s' "$out" | tr -d ' ')
+  case "$chk" in
+    ''|*[!0-9]*) echo "" ;;
     *) echo "$out" ;;
   esac
 }
@@ -121,7 +121,7 @@ if ! su -c id 2>/dev/null | grep -q 'uid=0'; then
   exit 1
 fi
 
-log_msg "Bat dau canh (v2): $PKGS"
+log_msg "Bat dau canh (v2.1): $PKGS"
 
 while true; do
   now=$(date +%s)
