@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/sh
 
-SCRIPT_VER="v2.7"
+SCRIPT_VER="v2.8"
 SCRIPT_UPDATED="2026-12-18"
 REPO_RAW="https://raw.githubusercontent.com/no6736/73/refs/heads/main/Rejoin"
 
@@ -15,11 +15,26 @@ SOFT_TIMEOUT=60
 JOIN_TIMEOUT=180
 STUCK_TIMEOUT=180
 STALE_SEC=240
+
+USE_HEARTBEAT=1
+HB_DIR="/sdcard/Arceus X/Workspace"
+HB_GRACE=90
+HB_TIMEOUT=120
+
 CHECK_WIN=0
 USE_MEGA_COUNT=1
 USE_SOFT_REJOIN=0
 WIN_MODE="--windowingMode 5"
 PROTECT_TERMUX=1
+
+get_hb_file() {
+  case "$1" in
+    zam.arceut) echo "hb_USERID_T.txt" ;;
+    zam.arceuu) echo "hb_USERID_U.txt" ;;
+    zam.arceuv) echo "hb_USERID_V.txt" ;;
+    *) echo "" ;;
+  esac
+}
 
 if [ "$1" = "-v" ] || [ "$1" = "--ver" ]; then
   echo "$SCRIPT_VER ($SCRIPT_UPDATED)"
@@ -44,7 +59,7 @@ show_version_banner() {
   echo "========================================"
   echo "  Rejoin Blox Fruits | VER: $SCRIPT_VER ($SCRIPT_UPDATED)"
   echo "  PKGS: $PKGS"
-  echo "  WIN_MODE=$WIN_MODE | CHECK_WIN=$CHECK_WIN | SOFT=$USE_SOFT_REJOIN | MEGA=$USE_MEGA_COUNT"
+  echo "  WIN_MODE=$WIN_MODE | CHECK_WIN=$CHECK_WIN | SOFT=$USE_SOFT_REJOIN | HB=$USE_HEARTBEAT"
   echo "========================================"
 }
 
@@ -88,6 +103,11 @@ clear_timers() {
   rm -f "$STATE_DIR/${1}_start" "$STATE_DIR/${1}_lastlink" "$STATE_DIR/${1}_soft"
 }
 
+clear_all_timers() {
+  clear_timers "$1"
+  rm -f "$STATE_DIR/${1}_conn"
+}
+
 protect_termux() {
   if [ "$PROTECT_TERMUX" -ne 1 ]; then
     return 0
@@ -109,16 +129,25 @@ get_pid() {
   esac
 }
 
-get_win_act() {
-  su -c "
-    wout=\$(dumpsys window windows 2>/dev/null)
-    aout=\$(dumpsys activity activities 2>/dev/null)
-    wtot=\$(printf '%s\n' \"\$wout\" | grep -c .)
-    atot=\$(printf '%s\n' \"\$aout\" | grep -c .)
-    wcnt=\$(printf '%s\n' \"\$wout\" | grep -Fc '$1')
-    acnt=\$(printf '%s\n' \"\$aout\" | grep -Fc '$1/')
-    printf '%s|%s|%s|%s\n' \"\$wtot\" \"\$atot\" \"\$wcnt\" \"\$acnt\"
-  " 2>/dev/null | tr -d '\r'
+get_hb_mtime() {
+  pkg="$1"
+  hf=$(get_hb_file "$pkg")
+  if [ -z "$hf" ]; then
+    echo "0"
+    return 0
+  fi
+  case "$hf" in
+    *USERID_*)
+      echo "-1"
+      return 0
+      ;;
+  esac
+  if [ -n "$HB_DIR" ]; then
+    mt=$(su -c "stat -c %Y '$HB_DIR/$hf' 2>/dev/null || echo 0" 2>/dev/null | tr -d '\r')
+  else
+    mt=$(su -c "f=\$(find /data/data/$pkg /sdcard /storage/emulated/0 -maxdepth 6 -name '$hf' 2>/dev/null | head -n 1); [ -n \"\$f\" ] && stat -c %Y \"\$f\" 2>/dev/null || echo 0" 2>/dev/null | tr -d '\r')
+  fi
+  clean_num "$mt"
 }
 
 get_latest_log() {
@@ -146,7 +175,7 @@ launch_bf() {
   pkg="$1"
   old=$(get_latest_log "$pkg")
   save_val "${pkg}_oldlog" "$old"
-  clear_timers "$pkg"
+  clear_all_timers "$pkg"
   save_val "${pkg}_start" "$(date +%s)"
   comp=$(su -c "cmd package resolve-activity --brief '$pkg' 2>/dev/null | tail -n 1" 2>/dev/null | tr -d '\r')
   log_msg "$pkg: Mo app"
@@ -240,28 +269,6 @@ while true; do
       continue
     fi
 
-    wcnt="off"
-    if [ "$CHECK_WIN" -eq 1 ]; then
-      winfo=$(get_win_act "$pkg")
-      wtot=$(clean_num "$(printf '%s' "$winfo" | cut -d'|' -f1)")
-      atot=$(clean_num "$(printf '%s' "$winfo" | cut -d'|' -f2)")
-      wcnt=$(clean_num "$(printf '%s' "$winfo" | cut -d'|' -f3)")
-      acnt=$(clean_num "$(printf '%s' "$winfo" | cut -d'|' -f4)")
-      if [ "$wtot" -gt 0 ] && [ "$atot" -gt 0 ] && [ "$wcnt" -eq 0 ] && [ "$acnt" -eq 0 ]; then
-        sleep 5
-        winfo2=$(get_win_act "$pkg")
-        wtot2=$(clean_num "$(printf '%s' "$winfo2" | cut -d'|' -f1)")
-        atot2=$(clean_num "$(printf '%s' "$winfo2" | cut -d'|' -f2)")
-        wcnt2=$(clean_num "$(printf '%s' "$winfo2" | cut -d'|' -f3)")
-        acnt2=$(clean_num "$(printf '%s' "$winfo2" | cut -d'|' -f4)")
-        if [ "$wtot2" -gt 0 ] && [ "$atot2" -gt 0 ] && [ "$wcnt2" -eq 0 ] && [ "$acnt2" -eq 0 ]; then
-          restart_bf "$pkg" "mat cua so (win=0, act=0, pid=$pid)"
-          continue
-        fi
-        wcnt="$wcnt2"
-      fi
-    fi
-
     oldlog=$(read_val "${pkg}_oldlog")
     info=$(check_log_state "$pkg" "$oldlog")
     st=$(printf '%s' "$info" | cut -d'|' -f1)
@@ -293,13 +300,47 @@ while true; do
       CONNECTED)
         clear_timers "$pkg"
         if [ -n "$univ" ] && [ "$univ" != "$UNIVERSE_ID" ]; then
+          rm -f "$STATE_DIR/${pkg}_conn"
           log_msg "$pkg: Dang o universe $univ (khong phai BF) -> gui lai link"
           join_bf "$pkg"
-        else
-          log_msg "$pkg: OK (pid=$pid, acc=$acc/des=$des, log=${age}s)"
+          continue
         fi
+
+        hb_status="off"
+        if [ "$USE_HEARTBEAT" -eq 1 ]; then
+          conn_t=$(read_num "${pkg}_conn")
+          if [ "$conn_t" -eq 0 ]; then
+            save_val "${pkg}_conn" "$now"
+            conn_t="$now"
+          fi
+          conn_elapsed=$((now - conn_t))
+          hb_mt=$(get_hb_mtime "$pkg")
+
+          if [ "$hb_mt" -eq -1 ]; then
+            hb_status="chua_dien_id"
+          elif [ "$hb_mt" -ge "$conn_t" ]; then
+            hb_age=$((now - hb_mt))
+            if [ "$hb_age" -lt 0 ]; then
+              hb_age=0
+            fi
+            if [ "$hb_age" -ge "$HB_TIMEOUT" ]; then
+              restart_bf "$pkg" "autoexec treo (hb=${hb_age}s)"
+              continue
+            fi
+            hb_status="${hb_age}s"
+          else
+            if [ "$conn_elapsed" -ge "$HB_GRACE" ]; then
+              restart_bf "$pkg" "khong thay autoexec sau ${conn_elapsed}s"
+              continue
+            fi
+            hb_status="cho(${conn_elapsed}/${HB_GRACE}s)"
+          fi
+        fi
+
+        log_msg "$pkg: OK (pid=$pid, acc=$acc/des=$des, log=${age}s, hb=$hb_status)"
         ;;
       DISCONNECTED)
+        rm -f "$STATE_DIR/${pkg}_conn"
         soft_t=$(read_num "${pkg}_soft")
         if [ "$USE_SOFT_REJOIN" -eq 1 ] && [ "$soft_t" -gt 0 ]; then
           elapsed=$((now - soft_t))
@@ -335,6 +376,7 @@ while true; do
         fi
         ;;
       JOINING)
+        rm -f "$STATE_DIR/${pkg}_conn"
         start_t=$(read_num "${pkg}_start")
         if [ "$start_t" -eq 0 ]; then
           save_val "${pkg}_start" "$now"
@@ -348,6 +390,7 @@ while true; do
         fi
         ;;
       NO_LOG|HOME|OTHER|*)
+        rm -f "$STATE_DIR/${pkg}_conn"
         start_t=$(read_num "${pkg}_start")
         if [ "$start_t" -eq 0 ]; then
           save_val "${pkg}_start" "$now"
