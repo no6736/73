@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/sh
 
-SCRIPT_VER="v2.9"
+SCRIPT_VER="v2.10"
 SCRIPT_UPDATED="2026-12-18"
 REPO_RAW="https://raw.githubusercontent.com/no6736/73/refs/heads/main/Rejoin"
 
@@ -11,6 +11,7 @@ AFTER_KILL_SEC=3
 TAB_GAP=6
 RETRY_LINK_SEC=15
 DISCONNECT_CONFIRM=15
+MEGA_CONFIRM=45
 JOIN_TIMEOUT=150
 STUCK_TIMEOUT=90
 STALE_SEC=240
@@ -46,6 +47,14 @@ fi
 
 STATE_DIR="$HOME/.auto_bf_state"
 mkdir -p "$STATE_DIR"
+rm -f "$STATE_DIR"/*
+
+cleanup() {
+  termux-wake-unlock >/dev/null 2>&1
+}
+trap cleanup EXIT
+trap 'exit 0' INT TERM
+
 termux-wake-lock >/dev/null 2>&1
 
 log_msg() {
@@ -102,7 +111,7 @@ clear_timers() {
 
 clear_all_timers() {
   clear_timers "$1"
-  rm -f "$STATE_DIR/${1}_conn"
+  rm -f "$STATE_DIR/${1}_conn" "$STATE_DIR/${1}_disc"
 }
 
 protect_termux() {
@@ -130,7 +139,7 @@ get_hb_mtime() {
   pkg="$1"
   hf=$(get_hb_file "$pkg")
   if [ -z "$hf" ]; then
-    echo "0"
+    echo "-1"
     return 0
   fi
   case "$hf" in
@@ -142,7 +151,7 @@ get_hb_mtime() {
   if [ -n "$HB_DIR" ]; then
     mt=$(su -c "stat -c %Y '$HB_DIR/$hf' 2>/dev/null || echo 0" 2>/dev/null | tr -d '\r')
   else
-    mt=$(su -c "f=\$(find /data/data/$pkg /sdcard /storage/emulated/0 -maxdepth 6 -name '$hf' 2>/dev/null | head -n 1); [ -n \"\$f\" ] && stat -c %Y \"\$f\" 2>/dev/null || echo 0" 2>/dev/null | tr -d '\r')
+    mt=$(su -c "f=\$(find /data/data/$pkg /storage/emulated/0 -maxdepth 6 -name '$hf' 2>/dev/null | head -n 1); [ -n \"\$f\" ] && stat -c %Y \"\$f\" 2>/dev/null || echo 0" 2>/dev/null | tr -d '\r')
   fi
   clean_num "$mt"
 }
@@ -219,7 +228,7 @@ check_log_state() {
     if [ '$USE_MEGA_COUNT' -eq 1 ]; then
       if [ \"\$acc\" -gt 0 ] && [ \"\$acc\" -gt \"\$des\" ]; then
         case \"\$last_ev\" in
-          *'returnToLuaApp:'*|*'! Joining game'*|*'doTeleport:'*|*'Lost connection'*|*'Connection lost'*|*'Sending disconnect'*|*'ClientDisconnect'*|*'Disconnected from server'*|*'Disconnect from '*) ;;
+          *'returnToLuaApp:'*|*'! Joining game'*|*'doTeleport:'*|*'launchUGCGame:'*|*'setStage: '*|*'Lost connection'*|*'Connection lost'*|*'Sending disconnect'*|*'ClientDisconnect'*|*'Disconnected from server'*|*'Disconnect from '*) ;;
           *) st='CONNECTED' ;;
         esac
       elif [ \"\$acc\" -gt 0 ] && [ \"\$des\" -ge \"\$acc\" ] && [ \"\$st\" = 'CONNECTED' ]; then
@@ -272,21 +281,37 @@ while true; do
       rm -f "$STATE_DIR/${pkg}_oldlog"
     fi
 
-    if [ "$STALE_SEC" -gt 0 ] && [ "$age" -ge "$STALE_SEC" ]; then
-      restart_bf "$pkg" "log dung ${age}s (pid=$pid)"
+    if [ "$st" != "CONNECTED" ] && [ "$STALE_SEC" -gt 0 ] && [ "$age" -ge "$STALE_SEC" ]; then
+      restart_bf "$pkg" "log dung ${age}s khi $st (pid=$pid)"
       continue
     fi
 
     case "$st" in
       CONNECTED)
-        clear_timers "$pkg"
+        rm -f "$STATE_DIR/${pkg}_disc"
         if [ -n "$univ" ] && [ "$univ" != "$UNIVERSE_ID" ]; then
           rm -f "$STATE_DIR/${pkg}_conn"
-          log_msg "$pkg: Dang o universe $univ (khong phai BF) -> gui lai link"
-          join_bf "$pkg"
+          start_t=$(read_num "${pkg}_start")
+          if [ "$start_t" -eq 0 ]; then
+            save_val "${pkg}_start" "$now"
+            start_t="$now"
+          fi
+          elapsed=$((now - start_t))
+          if [ "$elapsed" -ge "$STUCK_TIMEOUT" ]; then
+            restart_bf "$pkg" "ket sai universe $univ qua ${STUCK_TIMEOUT}s"
+            continue
+          fi
+          last_link=$(read_num "${pkg}_lastlink")
+          if [ "$last_link" -eq 0 ] || [ $((now - last_link)) -ge "$RETRY_LINK_SEC" ]; then
+            log_msg "$pkg: Dang o universe $univ (khong phai BF, ${elapsed}s) -> gui lai link"
+            join_bf "$pkg"
+          else
+            log_msg "$pkg: Cho chuyen tu universe $univ sang BF (${elapsed}s)"
+          fi
           continue
         fi
 
+        clear_timers "$pkg"
         hb_status="off"
         if [ "$USE_HEARTBEAT" -eq 1 ]; then
           conn_t=$(read_num "${pkg}_conn")
@@ -298,7 +323,7 @@ while true; do
           hb_mt=$(get_hb_mtime "$pkg")
 
           if [ "$hb_mt" -eq -1 ]; then
-            hb_status="chua_dien_id"
+            hb_status="chua_cau_hinh"
           elif [ "$hb_mt" -ge "$conn_t" ]; then
             hb_age=$((now - hb_mt))
             if [ "$hb_age" -lt 0 ]; then
@@ -321,26 +346,27 @@ while true; do
         log_msg "$pkg: OK (pid=$pid, acc=$acc/des=$des, log=${age}s, hb=$hb_status)"
         ;;
       DISCONNECTED)
+        clear_timers "$pkg"
         rm -f "$STATE_DIR/${pkg}_conn"
-        log_msg "$pkg: Phat hien disconnect (acc=$acc/des=$des) [$ev] -> cho ${DISCONNECT_CONFIRM}s xac nhan"
-        sleep "$DISCONNECT_CONFIRM"
-        pid2=$(get_pid "$pkg")
-        if [ -z "$pid2" ]; then
-          launch_bf "$pkg"
+        confirm_sec="$DISCONNECT_CONFIRM"
+        case "$ev" in
+          *'Destroying MegaReplicator'*) confirm_sec="$MEGA_CONFIRM" ;;
+        esac
+        disc_t=$(read_num "${pkg}_disc")
+        if [ "$disc_t" -eq 0 ]; then
+          save_val "${pkg}_disc" "$now"
+          log_msg "$pkg: Phat hien disconnect (acc=$acc/des=$des) [$ev] -> cho ${confirm_sec}s xac nhan"
         else
-          info2=$(check_log_state "$pkg" "$oldlog")
-          st2=$(printf '%s' "$info2" | cut -d'|' -f1)
-          acc2=$(clean_num "$(printf '%s' "$info2" | cut -d'|' -f3)")
-          des2=$(clean_num "$(printf '%s' "$info2" | cut -d'|' -f4)")
-          if [ "$st2" = "DISCONNECTED" ] || [ "$st2" = "HOME" ]; then
-            restart_bf "$pkg" "bi disconnect ($st2, acc=$acc2/des=$des2)"
+          disc_elapsed=$((now - disc_t))
+          if [ "$disc_elapsed" -ge "$confirm_sec" ]; then
+            restart_bf "$pkg" "bi disconnect qua ${disc_elapsed}s (acc=$acc/des=$des)"
           else
-            log_msg "$pkg: Da doi sang $st2 (khong kill)"
+            log_msg "$pkg: Cho xac nhan disconnect (${disc_elapsed}s/${confirm_sec}s, acc=$acc/des=$des)"
           fi
         fi
         ;;
       JOINING)
-        rm -f "$STATE_DIR/${pkg}_conn"
+        rm -f "$STATE_DIR/${pkg}_conn" "$STATE_DIR/${pkg}_disc"
         start_t=$(read_num "${pkg}_start")
         if [ "$start_t" -eq 0 ]; then
           save_val "${pkg}_start" "$now"
@@ -354,7 +380,7 @@ while true; do
         fi
         ;;
       NO_LOG|HOME|OTHER|*)
-        rm -f "$STATE_DIR/${pkg}_conn"
+        rm -f "$STATE_DIR/${pkg}_conn" "$STATE_DIR/${pkg}_disc"
         start_t=$(read_num "${pkg}_start")
         if [ "$start_t" -eq 0 ]; then
           save_val "${pkg}_start" "$now"
