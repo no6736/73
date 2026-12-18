@@ -6,7 +6,7 @@ CHECK_SEC=20
 LOAD_SEC=18
 TAB_GAP=10
 RETRY_LINK_SEC=20
-DISCONNECT_CONFIRM=15
+DISCONNECT_CONFIRM=25
 JOIN_TIMEOUT=180
 STUCK_TIMEOUT=180
 
@@ -90,19 +90,19 @@ check_log_state() {
   su -c "
     f=\$(ls -t /data/data/$pkg/files/appData/logs/*_Player_*.log 2>/dev/null | head -n 1)
     if [ -z \"\$f\" ] || [ \"\$f\" = \"$oldlog\" ]; then
-      echo 'NO_LOG|'
+      printf 'NO_LOG||\n'
       exit 0
     fi
-    last_ev=\$(grep -vE 'SignalRCoreError|AssetDelivery|AssetProvider|CreatorError|CreatorWarning|HangMonitor' \"\$f\" 2>/dev/null | grep -E 'returnToLuaApp:|launchUGCGame:|setStage: .stage:UGCGame.|! Joining game|doTeleport:|Connection accepted from|Lost connection|Connection lost|Sending disconnect|ClientDisconnect|NetworkClient.*(Disconnect|disconnect|reject|refused|failed|timed out)|ErrorPrompt|SetErrorMessage|Disconnected from server|leaveUGCGame' | tail -n 1)
+    last_ev=\$(grep -vE 'SignalRCoreError|AssetDelivery|AssetProvider|CreatorError|CreatorWarning|HangMonitor|Client:Disconnect' \"\$f\" 2>/dev/null | grep -E 'returnToLuaApp:|launchUGCGame:|setStage: .stage:UGCGame.|! Joining game|doTeleport:|Connection accepted from|Lost connection|Connection lost|Sending disconnect|ClientDisconnect|Disconnected from server|Disconnect from ' | tail -n 1)
     univ=\$(grep -F 'universeid:' \"\$f\" 2>/dev/null | sed -n 's/.*universeid:\([0-9][0-9]*\).*/\1/p' | tail -n 1)
     case \"\$last_ev\" in
       *'Connection accepted from'*) st='CONNECTED' ;;
       *'! Joining game'*|*'doTeleport:'*|*'launchUGCGame:'*|*'setStage: '*) st='JOINING' ;;
       *'returnToLuaApp:'*) st='HOME' ;;
-      *'Lost connection'*|*'Connection lost'*|*'Sending disconnect'*|*'ClientDisconnect'*|*'Disconnect'*|*'disconnect'*|*'reject'*|*'refused'*|*'failed'*|*'timed out'*|*'ErrorPrompt'*|*'SetErrorMessage'*|*'leaveUGCGame'*) st='DISCONNECTED' ;;
+      *'Lost connection'*|*'Connection lost'*|*'Sending disconnect'*|*'ClientDisconnect'*|*'Disconnected from server'*|*'Disconnect from '*) st='DISCONNECTED' ;;
       *) st='OTHER' ;;
     esac
-    echo \"\$st|\$univ\"
+    printf '%s|%s|%s\n' \"\$st\" \"\$univ\" \"\$last_ev\"
   " 2>/dev/null | tr -d '\r'
 }
 
@@ -126,6 +126,7 @@ while true; do
     info=$(check_log_state "$pkg" "$oldlog")
     st=$(printf '%s' "$info" | cut -d'|' -f1)
     univ=$(printf '%s' "$info" | cut -d'|' -f2)
+    ev=$(printf '%s' "$info" | cut -d'|' -f3- | cut -c1-120)
 
     if [ "$st" != "NO_LOG" ] && [ -n "$oldlog" ]; then
       rm -f "$STATE_DIR/${pkg}_oldlog"
@@ -142,15 +143,16 @@ while true; do
         fi
         ;;
       DISCONNECTED)
-        log_msg "$pkg: Phat hien disconnect -> cho ${DISCONNECT_CONFIRM}s xac nhan"
+        log_msg "$pkg: Phat hien disconnect [$ev] -> cho ${DISCONNECT_CONFIRM}s xac nhan"
         sleep "$DISCONNECT_CONFIRM"
         if ! is_running "$pkg"; then
           launch_bf "$pkg"
         else
-          info2=$(check_log_state "$pkg" "")
+          info2=$(check_log_state "$pkg" "$oldlog")
           st2=$(printf '%s' "$info2" | cut -d'|' -f1)
+          ev2=$(printf '%s' "$info2" | cut -d'|' -f3- | cut -c1-120)
           if [ "$st2" = "DISCONNECTED" ] || [ "$st2" = "HOME" ]; then
-            restart_bf "$pkg" "bi disconnect ($st2)"
+            restart_bf "$pkg" "bi disconnect ($st2) [$ev2]"
           else
             log_msg "$pkg: Da doi sang $st2 (khong kill)"
           fi
