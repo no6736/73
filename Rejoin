@@ -1,0 +1,162 @@
+cat << 'EOF' > ~/auto_bf.sh
+#!/data/data/com.termux/files/usr/bin/sh
+
+PLACE_ID="2753915549"
+UNIVERSE_ID="994732206"
+CHECK_SEC=30
+LOAD_SEC=20
+TAB_GAP=12
+JOIN_TIMEOUT=180
+HOME_GRACE=45
+STALE_SEC=0
+
+if [ "$#" -gt 0 ]; then
+  PKGS="$*"
+else
+  PKGS="zam.arceut zam.arceuu zam.arceuv"
+fi
+
+TMP_STATE="$HOME/.auto_bf_state"
+mkdir -p "$TMP_STATE"
+termux-wake-lock >/dev/null 2>&1
+
+log_msg() {
+  echo "[$(date +%H:%M:%S)] $*"
+}
+
+get_timer() {
+  f="$TMP_STATE/$1"
+  if [ -f "$f" ]; then
+    cat "$f"
+  else
+    echo "0"
+  fi
+}
+
+set_timer() {
+  echo "$2" > "$TMP_STATE/$1"
+}
+
+clear_timers() {
+  rm -f "$TMP_STATE/${1}_bad" "$TMP_STATE/${1}_join"
+}
+
+is_running() {
+  su -c "pidof '$1'" >/dev/null 2>&1
+}
+
+join_bf() {
+  pkg="$1"
+  log_msg "$pkg: Gui link Blox Fruits ($PLACE_ID)"
+  su -c "am start -a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'" >/dev/null 2>&1
+  sleep "$TAB_GAP"
+}
+
+launch_bf() {
+  pkg="$1"
+  clear_timers "$pkg"
+  log_msg "$pkg: Mo app"
+  su -c "monkey -p '$pkg' -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1
+  sleep "$LOAD_SEC"
+  join_bf "$pkg"
+}
+
+restart_bf() {
+  pkg="$1"
+  reason="$2"
+  log_msg "$pkg: Reset ($reason)"
+  clear_timers "$pkg"
+  su -c "am force-stop '$pkg'" >/dev/null 2>&1
+  sleep 3
+  launch_bf "$pkg"
+}
+
+check_log_state() {
+  pkg="$1"
+  su -c "
+    f=\$(ls -t /data/data/$pkg/files/appData/logs/*_Player_*.log 2>/dev/null | head -n 1)
+    if [ -z \"\$f\" ]; then
+      echo 'NO_LOG|0|'
+      exit 0
+    fi
+    mt=\$(stat -c %Y \"\$f\" 2>/dev/null || echo 0)
+    last_ev=\$(grep -E 'returnToLuaApp:|launchUGCGame:|setStage: .stage:UGCGame.|! Joining game|doTeleport:|Connection accepted from|Lost connection|Connection lost|NetworkClient.*(Disconnect|disconnect|reject|refused)|ClientDisconnect|ErrorPrompt' \"\$f\" | tail -n 1)
+    univ=\$(grep -oE 'universeid:[0-9]+' \"\$f\" | tail -n 1)
+    case \"\$last_ev\" in
+      *'Connection accepted from'*) st='CONNECTED' ;;
+      *'returnToLuaApp:'*) st='HOME' ;;
+      *'! Joining game'*|*'doTeleport:'*|*'launchUGCGame:'*|*'setStage: '*) st='JOINING' ;;
+      *'Lost connection'*|*'Connection lost'*|*'Disconnect'*|*'disconnect'*|*'reject'*|*'refused'*|*'ErrorPrompt'*) st='DISCONNECTED' ;;
+      *) st='OTHER' ;;
+    esac
+    echo \"\$st|\$mt|\$univ\"
+  " 2>/dev/null
+}
+
+log_msg "Theo doi: $PKGS"
+
+while true; do
+  now=$(date +%s)
+  for pkg in $PKGS; do
+    if ! is_running "$pkg"; then
+      launch_bf "$pkg"
+      continue
+    fi
+
+    info=$(check_log_state "$pkg")
+    st=$(printf '%s' "$info" | cut -d'|' -f1)
+    mt=$(printf '%s' "$info" | cut -d'|' -f2)
+    univ=$(printf '%s' "$info" | cut -d'|' -f3)
+
+    case "$mt" in
+      ''|*[!0-9]*) mt=0 ;;
+    esac
+
+    if [ "$STALE_SEC" -gt 0 ] && [ "$mt" -gt 0 ]; then
+      age=$((now - mt))
+      if [ "$age" -ge "$STALE_SEC" ]; then
+        restart_bf "$pkg" "log dung ${age}s"
+        continue
+      fi
+    fi
+
+    case "$st" in
+      CONNECTED)
+        clear_timers "$pkg"
+        if [ -n "$univ" ] && [ "$univ" != "universeid:$UNIVERSE_ID" ]; then
+          log_msg "$pkg: Dang o $univ (khong phai BF) -> ep vao lai"
+          join_bf "$pkg"
+        else
+          log_msg "$pkg: OK (da ket noi server $univ)"
+        fi
+        ;;
+      HOME)
+        rm -f "$TMP_STATE/${pkg}_join"
+        t0=$(get_timer "${pkg}_bad")
+        if [ "$t0" -eq 0 ]; then
+          set_timer "${pkg}_bad" "$now"
+          log_msg "$pkg: Dang o man hinh chinh (cho ${HOME_GRACE}s)"
+        elif [ $((now - t0)) -ge "$HOME_GRACE" ]; then
+          set_timer "${pkg}_bad" "$now"
+          join_bf "$pkg"
+        fi
+        ;;
+      JOINING|NO_LOG|OTHER)
+        rm -f "$TMP_STATE/${pkg}_bad"
+        t0=$(get_timer "${pkg}_join")
+        if [ "$t0" -eq 0 ]; then
+          set_timer "${pkg}_join" "$now"
+          log_msg "$pkg: Dang vao/load ($st)"
+        elif [ $((now - t0)) -ge "$JOIN_TIMEOUT" ]; then
+          restart_bf "$pkg" "ket $st qua ${JOIN_TIMEOUT}s"
+        fi
+        ;;
+      DISCONNECTED)
+        restart_bf "$pkg" "mat ket noi trong log"
+        ;;
+    esac
+  done
+  sleep "$CHECK_SEC"
+done
+EOF
+chmod +x ~/auto_bf.sh
