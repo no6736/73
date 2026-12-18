@@ -47,8 +47,13 @@ clear_timers() {
   rm -f "$STATE_DIR/${1}_start" "$STATE_DIR/${1}_lastlink"
 }
 
-is_running() {
-  su -c "pidof '$1'" >/dev/null 2>&1
+get_pid() {
+  out=$(su -c "pidof $1 2>/dev/null" 2>/dev/null | tr -d '\r')
+  out=$(echo $out)
+  case "$out" in
+    ''|*[!0-9 ]*) echo "" ;;
+    *) echo "$out" ;;
+  esac
 }
 
 get_latest_log() {
@@ -79,8 +84,13 @@ restart_bf() {
   pkg="$1"
   reason="$2"
   log_msg "$pkg: KILL tab ($reason)"
-  su -c "am force-stop '$pkg'" >/dev/null 2>&1
-  sleep 3
+  su -c "am force-stop $pkg" >/dev/null 2>&1
+  sleep 2
+  left=$(get_pid "$pkg")
+  if [ -n "$left" ]; then
+    su -c "kill -9 $left" >/dev/null 2>&1
+    sleep 1
+  fi
   launch_bf "$pkg"
 }
 
@@ -111,12 +121,13 @@ if ! su -c id 2>/dev/null | grep -q 'uid=0'; then
   exit 1
 fi
 
-log_msg "Bat dau canh: $PKGS"
+log_msg "Bat dau canh (v2): $PKGS"
 
 while true; do
   now=$(date +%s)
   for pkg in $PKGS; do
-    if ! is_running "$pkg"; then
+    pid=$(get_pid "$pkg")
+    if [ -z "$pid" ]; then
       log_msg "$pkg: App bi tat/vang"
       launch_bf "$pkg"
       continue
@@ -139,13 +150,14 @@ while true; do
           log_msg "$pkg: Dang o universe $univ (khong phai BF) -> gui lai link"
           join_bf "$pkg"
         else
-          log_msg "$pkg: OK (da ket noi server BF)"
+          log_msg "$pkg: OK (pid=$pid, da ket noi server BF)"
         fi
         ;;
       DISCONNECTED)
         log_msg "$pkg: Phat hien disconnect [$ev] -> cho ${DISCONNECT_CONFIRM}s xac nhan"
         sleep "$DISCONNECT_CONFIRM"
-        if ! is_running "$pkg"; then
+        pid2=$(get_pid "$pkg")
+        if [ -z "$pid2" ]; then
           launch_bf "$pkg"
         else
           info2=$(check_log_state "$pkg" "$oldlog")
