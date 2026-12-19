@@ -1,13 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/sh
 
-SCRIPT_VER="v2.14"
-SCRIPT_UPDATED="2026-12-18"
+SCRIPT_VER="v2.16"
+SCRIPT_UPDATED="2026-12-19"
 REPO_RAW="https://raw.githubusercontent.com/no6736/73/refs/heads/main/Rejoin"
 
 PLACE_ID="2753915549"
 UNIVERSE_ID="994732206"
 CHECK_SEC=15
-AFTER_KILL_SEC=3
+AFTER_KILL_SEC=4
 TAB_GAP=6
 RETRY_LINK_SEC=15
 DISCONNECT_CONFIRM=15
@@ -23,6 +23,7 @@ HB_TIMEOUT=120
 
 USE_MEGA_COUNT=1
 SHOW_HIDDEN=1
+USE_FORCE_STOP=0
 WIN_MODE="--windowingMode 5"
 PROTECT_TERMUX=1
 
@@ -171,7 +172,7 @@ show_pkg_window() {
     su -c "am start $WIN_MODE --activity-brought-to-front -n '$comp'" >/dev/null 2>&1
   else
     log_msg "$pkg: Tab bi an/thu nho -> gui lai link"
-    join_bf "$pkg"
+    join_bf "$pkg" 0
     return 0
   fi
   sleep "$TAB_GAP"
@@ -205,11 +206,25 @@ get_latest_log() {
 
 join_bf() {
   pkg="$1"
+  force_clear="${2:-0}"
   log_msg "$pkg: Gui link Blox Fruits ($PLACE_ID)"
   aout=$(su -c "am start $WIN_MODE -a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'" 2>&1 | tr -d '\r' | tr '\n' ' ')
   case "$aout" in
     *Error:*|*Warning:*) log_msg "$pkg: $aout" ;;
   esac
+  if [ "$force_clear" -eq 1 ]; then
+    case "$aout" in
+      *'Activity not started'*)
+        log_msg "$pkg: Task cu bi ket -> force-stop don task va mo lai"
+        su -c "am force-stop '$pkg'" >/dev/null 2>&1
+        sleep "$AFTER_KILL_SEC"
+        aout2=$(su -c "am start $WIN_MODE -a android.intent.action.VIEW -d 'roblox://experiences/start?placeId=${PLACE_ID}' -p '$pkg'" 2>&1 | tr -d '\r' | tr '\n' ' ')
+        case "$aout2" in
+          *Error:*|*Warning:*) log_msg "$pkg: $aout2" ;;
+        esac
+        ;;
+    esac
+  fi
   save_val "${pkg}_lastlink" "$(date +%s)"
   sleep "$TAB_GAP"
 }
@@ -220,15 +235,20 @@ launch_bf() {
   save_val "${pkg}_oldlog" "$old"
   clear_all_timers "$pkg"
   save_val "${pkg}_start" "$(date +%s)"
-  join_bf "$pkg"
+  join_bf "$pkg" 1
 }
 
 restart_bf() {
   pkg="$1"
   reason="$2"
   log_msg "$pkg: KILL tab ($reason)"
-  if [ -n "$(get_pid "$pkg")" ]; then
-    su -c "am force-stop '$pkg'" >/dev/null 2>&1
+  pids=$(get_pid "$pkg")
+  if [ -n "$pids" ]; then
+    if [ "$USE_FORCE_STOP" -eq 1 ]; then
+      su -c "am force-stop '$pkg'" >/dev/null 2>&1
+    else
+      su -c "kill -9 $pids" >/dev/null 2>&1
+    fi
     sleep "$AFTER_KILL_SEC"
     left=$(get_pid "$pkg")
     if [ -n "$left" ]; then
@@ -356,7 +376,7 @@ while true; do
           last_link=$(read_num "${pkg}_lastlink")
           if [ "$last_link" -eq 0 ] || [ $((now - last_link)) -ge "$RETRY_LINK_SEC" ]; then
             log_msg "$pkg: Dang o universe $univ (khong phai BF, ${elapsed}s) -> gui lai link"
-            join_bf "$pkg"
+            join_bf "$pkg" 0
           else
             log_msg "$pkg: Cho chuyen tu universe $univ sang BF (${elapsed}s)"
           fi
@@ -450,7 +470,7 @@ while true; do
           last_link=$(read_num "${pkg}_lastlink")
           if [ "$last_link" -eq 0 ] || [ $((now - last_link)) -ge "$RETRY_LINK_SEC" ]; then
             log_msg "$pkg: Chua co log vao ($st, ${elapsed}s) -> gui link"
-            join_bf "$pkg"
+            join_bf "$pkg" 0
           else
             log_msg "$pkg: Cho phan hoi ($st, ${elapsed}s)"
           fi
