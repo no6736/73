@@ -1,1 +1,64 @@
-https://gamejolt.com/games/grannylegacy/1028393
+# --- CÂU 1a ---
+class Square:
+    def perimeter(self):
+        return self.side * 4
+
+    def area(self):
+        return self.side ** 2
+
+sq = Square()
+sq.side = 5
+print("Chu vi:", sq.perimeter())
+print("Diện tích:", sq.area())
+
+# --- CÂU 1b ---
+class NamedItem:
+    def get_name(self):
+        return self.name
+
+class PricedItem:
+    def get_price(self):
+        return self.price
+
+class CatalogItem(NamedItem, PricedItem):
+    pass
+
+item = CatalogItem()
+item.name = "Bút"
+item.price = 5000
+print("Tên:", item.get_name())
+print("Giá:", item.get_price())
+print("Kế thừa NamedItem:", issubclass(CatalogItem, NamedItem))
+
+# --- CÂU 2a ---
+class StudentScore:
+    def __init__(self):
+        self.__score = 0
+
+    def get_score(self):
+        return self.__score
+
+    def set_score(self, value):
+        if 0 <= value <= 10:
+            self.__score = value
+
+st = StudentScore()
+print("Điểm ban đầu:", st.get_score())
+st.set_score(8)
+print("Sau khi cập nhật 8:", st.get_score())
+st.set_score(12)
+print("Sau khi cập nhật 12:", st.get_score())
+
+# --- CÂU 2b ---
+class Book:
+    def __init__(self, title="Chưa có tên", author="Chưa rõ"):
+        self.title = title
+        self.author = author
+
+    def __str__(self):
+        return f"{self.title} - {self.author}"
+
+b1 = Book()
+b2 = Book("Python cơ bản", "Lan")
+print(b1)
+print(b2)
